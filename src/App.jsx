@@ -14,6 +14,8 @@ import {
   LineChart, Line, PieChart, Pie, Cell, AreaChart, Area,
 } from "recharts";
 import { api, getToken, setToken, clearToken } from "./api.js";
+import Leaves from "./Leaves.jsx";
+import AddUser from "./AddUser.jsx";
 
 /* ═══ TOKENS ═══ */
 const C = {
@@ -342,6 +344,7 @@ const NAV=[
   {key:"rooms",label:"X-Ray Rooms",icon:DoorOpen,min:"Technologist",group:"Assets"},
   {key:"inspection",label:"Daily Inspection",icon:ClipboardCheck,min:"Technologist",group:"Operations"},
   {key:"tickets",label:"Maintenance",icon:Wrench,min:"Technologist",group:"Operations"},
+  {key:"leaves",label:"Leave management",icon:Calendar,min:"Technologist",group:"Operations"},
   {key:"reports",label:"Reports",icon:BarChart3,min:"Supervisor",group:"Insights"},
   {key:"users",label:"Users",icon:UsersIcon,min:"Manager",group:"Administration"},
   {key:"settings",label:"Settings",icon:SettingsIcon,min:"Technologist",group:"Administration"},
@@ -434,8 +437,8 @@ function Topbar({user,setUser,session,equipment,onEndSession,onMenu,page,onSearc
 
 
 function LoginPage({onSignIn}){
-  const [username,setUsername]=useState("omar.harbi");
-  const [password,setPassword]=useState("password");
+  const [username,setUsername]=useState("");
+  const [password,setPassword]=useState("");
   const [busy,setBusy]=useState(false); const [error,setError]=useState(null);
   const go=async()=>{ setBusy(true); setError(null);
     try{ await onSignIn(username.trim(),password); }
@@ -484,8 +487,8 @@ function LoginPage({onSignIn}){
         <h2 style={{fontSize:25,fontWeight:700,color:C.ink,letterSpacing:"-.022em"}}>Sign in</h2>
         <p className="mt-2 mb-8" style={{fontSize:13.5,color:C.muted,lineHeight:1.6}}>Smart Radiology Inspection &amp; Asset Management Platform</p>
         <div className="space-y-4">
-          <Field label="Username"><input value={username} onChange={e=>setUsername(e.target.value)} onKeyDown={e=>e.key==="Enter"&&go()} style={inputStyle}/></Field>
-          <Field label="Password"><input type="password" value={password} onChange={e=>setPassword(e.target.value)} onKeyDown={e=>e.key==="Enter"&&go()} style={inputStyle}/></Field>
+          <Field label="Username"><input aria-label="Username" autoComplete="username" value={username} onChange={e=>setUsername(e.target.value)} onKeyDown={e=>e.key==="Enter"&&go()} style={inputStyle}/></Field>
+          <Field label="Password"><input aria-label="Password" autoComplete="current-password" type="password" value={password} onChange={e=>setPassword(e.target.value)} onKeyDown={e=>e.key==="Enter"&&go()} style={inputStyle}/></Field>
           {error&&<div className="flex items-center gap-2 p-3 rounded-lg" style={{background:C.red50,border:`1px solid #F5C6C0`}}>
             <XCircle size={15} style={{color:C.red}}/><span style={{fontSize:12.5,color:"#8A1C13"}}>{error}</span></div>}
           <Button size="lg" full onClick={go} disabled={busy} icon={busy?RefreshCw:undefined}>{busy?"Signing in…":"Sign in"}</Button>
@@ -929,14 +932,14 @@ function ReportsPage({equipment,tickets,user,loading}){
 }
 
 /* ═══ USERS PAGE ═══ */
-function UsersPage({users,current,loading}){
+function UsersPage({users,current,loading,onAdd}){
   const [q,setQ]=useState("");
   const shown=q.trim()?users.filter(u=>u.name.toLowerCase().includes(q.toLowerCase())||u.role.toLowerCase().includes(q.toLowerCase())):users;
   const roleTone={Technologist:C.blue,Supervisor:C.green,Manager:C.amber,Operations:C.red};
   return <div>
     <PageHead crumbs={["Administration","Users"]} eyebrow="Access control" title="Users"
       desc={`${users.length} staff with access to this facility.`}
-      action={<Button size="sm" icon={Plus}>Add user</Button>}/>
+      action={<Button size="sm" icon={Plus} onClick={onAdd}>Add user</Button>}/>
     <div className="mb-4" style={{maxWidth:300}}>
       <div className="relative"><Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2" style={{color:C.faint}}/>
         <input value={q} onChange={e=>setQ(e.target.value)} placeholder="Search by name or role" style={{...inputStyle,paddingLeft:33,height:36}}/></div>
@@ -1229,6 +1232,7 @@ export default function App(){
   const [nfcFor,setNfcFor]=useState(null);
   const [inspectFor,setInspectFor]=useState(null);
   const [ticketOpen,setTicketOpen]=useState(false);
+  const [addUserOpen,setAddUserOpen]=useState(false);
   const [drawer,setDrawer]=useState(null);
   const [palette,setPalette]=useState(false);
   const [toasts,setToasts]=useState([]);
@@ -1279,7 +1283,7 @@ export default function App(){
     const data=await api.login(username,password);
     setToken(data.token); setUser(data.user); setAuthed(true);
   };
-  const handleLogout=()=>{ clearToken(); setUser(null); setAuthed(false); setEquipment([]); setTickets([]); setInspections([]); setSession(null); };
+  const handleLogout=()=>{ setUsers([]); setActivity([]); setPage("dashboard"); setAddUserOpen(false); clearToken(); setUser(null); setAuthed(false); setEquipment([]); setTickets([]); setInspections([]); setSession(null); };
 
   const startSession=eq=>{ if(session){say("End your current session before starting another.","error");return;} setNfcFor(eq); };
   const confirmSession=async()=>{
@@ -1355,7 +1359,8 @@ export default function App(){
           {page==="inspection"&&<InspectionPage equipment={equipment} inspections={inspections} user={user} onInspect={setInspectFor} loading={loading}/>}
           {page==="tickets"&&<TicketsPage tickets={tickets} equipment={equipment} user={user} onCreate={()=>setTicketOpen(true)} onComment={addComment} loading={loading}/>}
           {page==="reports"&&<ReportsPage equipment={equipment} tickets={tickets} user={user} loading={loading}/>}
-          {page==="users"&&<UsersPage users={users} current={user} loading={loading}/>}
+          {page==="leaves"&&<Leaves user={user}/>}
+          {page==="users"&&atLeast(user,"Manager")&&<UsersPage users={users} current={user} loading={loading} onAdd={()=>setAddUserOpen(true)}/>}
           {page==="settings"&&<SettingsPage user={user}/>}
         </main>
       </div>
@@ -1365,6 +1370,7 @@ export default function App(){
     <InspectionModal open={!!inspectFor} equip={inspectFor} user={user} onClose={()=>setInspectFor(null)} onSubmit={submitInspection}/>
     <TicketModal open={ticketOpen} equipment={equipment} user={user} onClose={()=>setTicketOpen(false)} onSubmit={submitTicket}/>
     <EquipmentDrawer equip={drawer} inspections={inspections} tickets={tickets} onClose={()=>setDrawer(null)} onStart={startSession} canStart={!session}/>
+    {addUserOpen&&atLeast(user,"Manager")&&<AddUser current={user} onClose={()=>setAddUserOpen(false)} onCreated={created=>{setUsers(rows=>[...rows,created]);setAddUserOpen(false);say("User created. They can now sign in and request leave.");}}/>}
     <Toasts items={toasts} onDismiss={dismiss}/>
   </>;
 }

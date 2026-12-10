@@ -1,0 +1,137 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Calendar, Plus, RefreshCw, ChevronLeft, ChevronRight, Check, X, Download, Clock } from 'lucide-react';
+import { api } from './api.js';
+import { LEAVE_TYPES, isReviewer, canReview, calendarDays, validateLeave } from '../shared/leave.js';
+import './leaves.css';
+
+const dateLabel = value => new Date(`${value}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+const riyadhDate = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Riyadh', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+const blankRequest = { type: 'Annual', startDate: '', endDate: '', reason: '' };
+const monthBounds = month => {
+  const [year, number] = month.split('-').map(Number);
+  return { from: `${month}-01`, to: new Date(Date.UTC(year, number, 0)).toISOString().slice(0, 10) };
+};
+
+export function Dialog({ title, onClose, busy, children }) {
+  const ref = useRef(null);
+  useEffect(() => { const dialog = ref.current; dialog.showModal(); return () => dialog.close(); }, []);
+  return <dialog className="leave-dialog" ref={ref} aria-label={title} onCancel={event => { event.preventDefault(); if (!busy) onClose(); }}>
+    <div className="leave-dialog-head"><h2>{title}</h2><button type="button" className="lv-icon" aria-label="Close dialog" onClick={onClose} disabled={busy}><X size={20}/></button></div>
+    {children}
+  </dialog>;
+}
+
+function exportRequests(rows) {
+  const cell = value => `"${String(value ?? '').replace(/^[=+@\-\t\r]/, "'$&").replaceAll('"', '""')}"`;
+  const data = [['Employee', 'Department', 'Leave type', 'Start date', 'End date', 'Calendar days', 'Status'],
+    ...rows.map(row => [row.name, row.department, row.type, row.start_date, row.end_date, row.days, row.status])];
+  const url = URL.createObjectURL(new Blob(['\uFEFF' + data.map(row => row.map(cell).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+  const link = document.createElement('a'); link.href = url; link.download = 'leave-requests.csv'; link.click(); URL.revokeObjectURL(url);
+}
+
+export default function Leaves({ user }) {
+  const [tab, setTab] = useState('mine');
+  const [requests, setRequests] = useState([]), [entries, setEntries] = useState([]);
+  const [loading, setLoading] = useState(true), [error, setError] = useState(''), [notice, setNotice] = useState('');
+  const [filter, setFilter] = useState('All'), [search, setSearch] = useState('');
+  const [month, setMonth] = useState(() => riyadhDate().slice(0, 7));
+  const [selectedDay, setSelectedDay] = useState(() => riyadhDate());
+  const [dialog, setDialog] = useState(null), [form, setForm] = useState(blankRequest), [note, setNote] = useState('');
+  const [saving, setSaving] = useState(false), [formError, setFormError] = useState('');
+  const loadVersion = useRef(0);
+  const load = useCallback(async () => {
+    const version = ++loadVersion.current;
+    setLoading(true); setError('');
+    try {
+      if (tab === 'calendar') {
+        const { from, to } = monthBounds(month);
+        const result = await api.leaveCalendar(from, to);
+        if (version === loadVersion.current) setEntries(result.entries);
+      } else {
+        const result = await api.leaves();
+        if (version === loadVersion.current) setRequests(result.requests);
+      }
+    } catch (err) { if (version === loadVersion.current) setError(err.message); }
+    finally { if (version === loadVersion.current) setLoading(false); }
+  }, [tab, month]);
+  useEffect(() => { load(); return () => { loadVersion.current++; }; }, [load]);
+  const mine = requests.filter(row => row.user_id === user.id);
+  const reviewable = requests.filter(row => canReview(user, row));
+  const base = tab === 'mine' ? mine : reviewable;
+  const shown = base.filter(row => (filter === 'All' || row.status === filter) && `${row.name} ${row.department} ${row.type}`.toLowerCase().includes(search.toLowerCase()));
+  const changeTab = next => { setTab(next); setFilter('All'); setSearch(''); setNotice(''); };
+  const open = (action, row) => { setDialog({ action, row }); setForm(blankRequest); setNote(''); setFormError(''); };
+  const save = async event => {
+    event.preventDefault();
+    if (saving) return;
+    if (dialog.action === 'request') { const validation = validateLeave(form); if (validation) { setFormError(validation); return; } }
+    setSaving(true); setFormError('');
+    try {
+      if (dialog.action === 'request') await api.requestLeave(form);
+      else await api.reviewLeave(dialog.row.id, dialog.action, note);
+      setDialog(null);
+      setNotice(dialog.action === 'request' ? 'Request submitted. Your supervisor can now review it.' : 'Request updated successfully.');
+      await load();
+    } catch (err) { setFormError(err.message); }
+    finally { setSaving(false); }
+  };
+  const moveMonth = delta => {
+    const [year, number] = month.split('-').map(Number);
+    const next = new Date(Date.UTC(year, number - 1 + delta, 1)).toISOString().slice(0, 7);
+    setMonth(next); setSelectedDay(`${next}-01`);
+  };
+  const { from, to } = monthBounds(month);
+  const firstDay = new Date(`${from}T12:00:00Z`).getUTCDay();
+  const days = Array.from({ length: Number(to.slice(8)) }, (_, index) => `${month}-${String(index + 1).padStart(2, '0')}`);
+  const away = day => entries.filter(entry => entry.start_date <= day && entry.end_date >= day);
+  return <section className="leaves">
+    <header className="lv-heading"><div><p className="lv-eyebrow">TEAM & TIME OFF</p><h1>Leave management</h1><p>Request time off, follow decisions and plan department coverage.</p></div>
+      <button className="lv-button primary" onClick={() => open('request')}><Plus size={16}/> Request leave</button></header>
+    <div className="lv-tabs" role="tablist" aria-label="Leave sections">
+      <button role="tab" aria-selected={tab === 'mine'} onClick={() => changeTab('mine')}>My requests</button>
+      {isReviewer(user) && <button role="tab" aria-selected={tab === 'approvals'} onClick={() => changeTab('approvals')}>Approvals</button>}
+      <button role="tab" aria-selected={tab === 'calendar'} onClick={() => changeTab('calendar')}>Team calendar</button>
+    </div>
+    {notice && <div className="lv-notice" role="status">{notice}</div>}
+    {error && <div className="lv-error" role="alert">{error} <button className="lv-button" onClick={load}>Try again</button></div>}
+    {tab !== 'calendar' && <>
+      <div className="lv-stats">{['Pending', 'Approved', 'Rejected'].map(status => <div className="lv-card" key={status}><span>{status}</span><strong>{loading || error ? '—' : base.filter(row => row.status === status).length}</strong><small>{tab === 'mine' ? 'Your requests' : 'Requests you can review'}</small></div>)}</div>
+      {tab === 'approvals' && <p className="lv-hint">{user.role === 'Supervisor' ? 'Requests from your department. Your own requests must be reviewed by another authorized reviewer.' : 'Requests across departments. You cannot approve or reject your own leave.'}</p>}
+      <div className="lv-toolbar"><input aria-label="Search leave requests" placeholder="Search employee, department or type" value={search} onChange={event => setSearch(event.target.value)}/>
+        <select aria-label="Filter by status" value={filter} onChange={event => setFilter(event.target.value)}>{['All', 'Pending', 'Approved', 'Rejected', 'Cancelled'].map(value => <option key={value}>{value}</option>)}</select>
+        <button className="lv-button" disabled={loading} onClick={load}><RefreshCw size={15}/> Refresh</button>
+        <button className="lv-button" disabled={loading || !!error || !shown.length} onClick={() => exportRequests(shown)}><Download size={15}/> Export CSV</button></div>
+      <div className="lv-card lv-table-wrap">
+        {loading ? <div className="lv-empty" role="status">Loading requests…</div> : error ? <div className="lv-empty">Requests could not be loaded.</div> : !shown.length ? <div className="lv-empty"><Calendar size={32}/><h2>{tab === 'mine' ? 'No leave requests' : 'No requests to review'}</h2><p>{tab === 'mine' ? 'Your submitted leave requests will appear here.' : 'Employee requests will appear here when they are submitted.'}</p></div> :
+          <table className="lv-table"><thead><tr>{['Employee', 'Leave', 'Dates', 'Days', 'Status', 'Review', ''].map((label, index) => <th key={index}>{label}</th>)}</tr></thead><tbody>{shown.map(row => <tr key={row.id}>
+            <td><strong>{row.name}</strong><small>{row.department || 'No department'}</small></td>
+            <td>{row.type}{row.reason && <details><summary>Employee notes</summary><p className="lv-note">{row.reason}</p></details>}</td>
+            <td className="lv-nowrap">{dateLabel(row.start_date)}<small>to {dateLabel(row.end_date)}</small></td>
+            <td>{row.days}<small>calendar</small></td><td><span className={`lv-badge ${row.status.toLowerCase()}`}>{row.status}</span></td>
+            <td>{row.reviewer_name || '—'}{row.review_note && <p className="lv-note">{row.review_note}</p>}</td>
+            <td>{row.status === 'Pending' && <div className="lv-actions">{row.user_id === user.id ? <button className="lv-button" onClick={() => open('cancel', row)}>Cancel request</button> : canReview(user, row) && <><button className="lv-button" onClick={() => open('approve', row)}><Check size={14}/> Approve</button><button className="lv-button danger" onClick={() => open('reject', row)}>Reject</button></>}</div>}</td>
+          </tr>)}</tbody></table>}
+      </div><p className="lv-hint">Days include both dates and weekends. These are calendar days, not a leave-balance calculation. Only pending requests can be cancelled here.</p>
+    </>}
+    {tab === 'calendar' && <>
+      <div className="lv-toolbar"><button className="lv-button" aria-label="Previous month" disabled={month <= '2000-01'} onClick={() => moveMonth(-1)}><ChevronLeft size={16}/></button><h2>{new Date(`${from}T12:00:00Z`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })}</h2><button className="lv-button" aria-label="Next month" disabled={month >= '2100-12'} onClick={() => moveMonth(1)}><ChevronRight size={16}/></button><button className="lv-button" onClick={() => { setMonth(riyadhDate().slice(0, 7)); setSelectedDay(riyadhDate()); }}>Today</button><button className="lv-button" disabled={loading} onClick={load}><RefreshCw size={15}/> Refresh</button></div>
+      <p className="lv-hint">Approved leave only · {['Manager', 'Operations'].includes(user.role) ? 'All departments' : user.department || 'Your leave'} · Select a date to see everyone away.</p>
+      {loading ? <div className="lv-card lv-empty" role="status">Loading calendar…</div> : !error && <div className="lv-calendar-layout"><div className="lv-card lv-calendar">{['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(day => <div className="lv-weekday" key={day}>{day}</div>)}
+        {Array.from({ length: firstDay }, (_, index) => <div className="lv-day blank" key={`blank-${index}`}/>)}
+        {days.map(day => { const people = away(day); return <button key={day} className={`lv-day ${selectedDay === day ? 'selected' : ''} ${day === riyadhDate() ? 'today' : ''}`} onClick={() => setSelectedDay(day)} aria-label={`${dateLabel(day)}, ${people.length} on leave`} aria-pressed={selectedDay === day}>
+          <span className="lv-day-number">{Number(day.slice(8))}</span>{people.slice(0, 2).map(person => <span className="lv-calendar-person" key={person.id}>{person.name}</span>)}{people.length > 2 && <small>+{people.length - 2} more</small>}{people.length > 0 && <span className="lv-mobile-count">{people.length} away</span>}</button>; })}</div>
+        <aside className="lv-card lv-day-detail"><Calendar size={23}/><h2>{dateLabel(selectedDay)}</h2><p>{away(selectedDay).length} on approved leave</p>{away(selectedDay).length ? <ul>{away(selectedDay).map(person => <li key={person.id}><strong>{person.name}</strong><small>{person.department}</small><small>{dateLabel(person.start_date)} – {dateLabel(person.end_date)}</small></li>)}</ul> : <p className="lv-hint">No approved leave on this date.</p>}</aside></div>}
+    </>}
+    {dialog && <Dialog title={dialog.action === 'request' ? 'Request leave' : `${dialog.action === 'approve' ? 'Approve' : dialog.action === 'reject' ? 'Reject' : 'Cancel'} leave request`} busy={saving} onClose={() => { if (!saving) setDialog(null); }}>
+      <form onSubmit={save} className="lv-form">
+        {dialog.action === 'request' ? <><label>Leave type<select value={form.type} onChange={event => setForm({ ...form, type: event.target.value })}>{LEAVE_TYPES.map(type => <option key={type}>{type}</option>)}</select></label>
+          <div className="lv-form-row"><label>Start date<input required type="date" min="2000-01-01" max="2100-12-31" value={form.startDate} onChange={event => setForm({ ...form, startDate: event.target.value })}/></label><label>End date<input required type="date" min={form.startDate || '2000-01-01'} max="2100-12-31" value={form.endDate} onChange={event => setForm({ ...form, endDate: event.target.value })}/></label></div>
+          <div className="lv-duration"><Clock size={16}/> {calendarDays(form.startDate, form.endDate)} calendar days <small>Includes weekends and both dates</small></div>
+          <label>Notes (optional)<textarea maxLength={2000} rows={3} value={form.reason} onChange={event => setForm({ ...form, reason: event.target.value })}/></label><p className="lv-hint">Your request will be sent for review. Submission does not mean approval.</p></> : <><p><strong>{dialog.row.name}</strong> · {dialog.row.type}</p><p>{dateLabel(dialog.row.start_date)} – {dateLabel(dialog.row.end_date)}</p>
+          {dialog.action === 'cancel' ? <p>This pending request will be cancelled. You can submit a new request afterwards.</p> : <label>{dialog.action === 'reject' ? 'Reason for rejection' : 'Review note (optional)'}<textarea required={dialog.action === 'reject'} maxLength={2000} rows={3} value={note} onChange={event => setNote(event.target.value)}/></label>}</>}
+        {formError && <p className="lv-error" role="alert">{formError}</p>}
+        <footer><button type="button" className="lv-button" disabled={saving} onClick={() => setDialog(null)}>Back</button><button type="submit" disabled={saving} className={`lv-button ${dialog.action === 'reject' ? 'danger' : 'primary'}`}>{saving ? 'Saving…' : dialog.action === 'request' ? 'Submit request' : 'Confirm'}</button></footer>
+      </form>
+    </Dialog>}
+  </section>;
+}
