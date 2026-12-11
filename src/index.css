@@ -6,7 +6,7 @@
 html, body, #root { height: 100%; margin: 0; }
 
 @keyframes fadeIn { from { opacity: 0 } to { opacity: 1 } }
-@keyframes fadeRise { from { opacity: 0; transform: translateY(10px) } to { opacity: 1; transform: none } }
+@keyframes fadeRise { from { opacity: 0 } to { opacity: 1 } }
 @keyframes modalIn { from { opacity: 0; transform: translateY(14px) scale(.97) } to { opacity: 1; transform: none } }
 @keyframes popIn { from { opacity: 0; transform: translateY(-6px) scale(.97) } to { opacity: 1; transform: none } }
 @keyframes slideLeft { from { transform: translateX(100%) } to { transform: none } }

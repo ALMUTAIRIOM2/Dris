@@ -42,7 +42,7 @@ export default function Distribution({ C, equipment, canEdit, onMoved }) {
         <p style={{ fontSize: 13, color: C.muted }}>Where each portable machine is stationed, by tower and floor.{canEdit ? ' Tap a machine to move it.' : ''}</p></div>
       <button type="button" className="lv-button" onClick={() => window.print()}><Printer size={15}/> Print</button>
     </div>
-    <div className="rounded-xl overflow-x-auto" style={{ background: C.paper, border: `1px solid ${C.line}` }}>
+    <div className="rounded-lg overflow-x-auto" style={{ background: C.paper, border: `1px solid ${C.line}` }}>
       <table className="w-full" style={{ borderCollapse: 'collapse', minWidth: 560, tableLayout: 'fixed' }}>
         <thead><tr>{['Floor', ...TOWERS.map(t => `Tower ${t}`)].map((h, i) => <th key={h} style={{ padding: '10px 8px', background: C.sunken, color: C.ink2, fontSize: 12, fontWeight: 700, width: i ? 'auto' : 70, borderLeft: i ? `1px solid ${C.line}` : 0 }}>{h}</th>)}</tr></thead>
         <tbody>{floors.map(f => <tr key={f}>
@@ -52,7 +52,7 @@ export default function Distribution({ C, equipment, canEdit, onMoved }) {
         {!floors.length && <tr><td colSpan={4} style={{ padding: 24, textAlign: 'center', color: C.muted, fontSize: 13 }}>No portables are assigned to a tower yet.</td></tr>}</tbody>
       </table>
     </div>
-    {elsewhere.length > 0 && <div className="mt-4 rounded-xl p-4" style={{ background: C.paper, border: `1px solid ${C.line}` }}>
+    {elsewhere.length > 0 && <div className="mt-4 rounded-lg p-4" style={{ background: C.paper, border: `1px solid ${C.line}` }}>
       <div className="flex items-center gap-1.5 mb-2.5" style={{ fontSize: 12, fontWeight: 700, color: C.ink2 }}><MapPin size={14}/> In the department or elsewhere</div>
       <div className="grid gap-1.5" style={{ gridTemplateColumns: 'repeat(auto-fill,minmax(170px,1fr))' }}>{elsewhere.map(p => <div key={p.e.id}>{chip(p.e)}<div style={{ fontSize: 10.5, color: C.faint, marginTop: 2 }}>{p.e.dept || 'No location'}</div></div>)}</div>
     </div>}

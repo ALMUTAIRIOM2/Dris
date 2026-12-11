@@ -7,7 +7,7 @@ const SIZES = [['small', 'Small', 13], ['normal', 'Normal', 15], ['large', 'Larg
 const ACCENT_NAMES = { blue: 'Blue', purple: 'Purple', teal: 'Teal', rose: 'Rose' };
 
 function Section({ C, icon: Icon, title, desc, children }) {
-  return <div className="rounded-xl p-5" style={{ background: C.paper, border: `1px solid ${C.line}` }}>
+  return <div className="rounded-lg p-5" style={{ background: C.paper, border: `1px solid ${C.line}` }}>
     <div className="flex items-start gap-3 mb-4"><div className="rounded-lg flex items-center justify-center shrink-0" style={{ width: 34, height: 34, background: C.blue50, color: C.blue }}><Icon size={17}/></div>
       <div><div style={{ fontSize: 14.5, fontWeight: 700, color: C.ink }}>{title}</div><div style={{ fontSize: 12.5, color: C.muted, lineHeight: 1.5 }}>{desc}</div></div></div>
     {children}</div>;

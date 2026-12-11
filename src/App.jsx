@@ -99,6 +99,7 @@ const mono = "'IBM Plex Mono', ui-monospace, monospace";
 const LEVEL = { Technologist:1, Supervisor:2, Manager:3, Operations:4 };
 const atLeast = (u,r) => LEVEL[u.role] >= LEVEL[r];
 const ROLES = ["Technologist","Supervisor","Manager","Operations"];
+const greeting = () => { const h = Number(new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Riyadh",hour:"2-digit",hourCycle:"h23"}).format(new Date())); return h<12?"Good morning":h<17?"Good afternoon":"Good evening"; };
 const PORTABLE_Q = ["Is the equipment functioning properly?","Is the detector charged?","Are cleaning and disinfection supplies available?"];
 const ROOM_Q = ["Is the X-Ray room functioning properly?","Is the room free from any technical issues?","Are cleaning and disinfection supplies available?"];
 const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
@@ -120,10 +121,10 @@ function useCountUp(target,duration=800){
 /* ═══ PRIMITIVES ═══ */
 function Card({children,className="",style={},hover=false,...rest}){
   const [h,setH]=useState(false);
-  return <div className={`rounded-xl ${className}`}
+  return <div className={`rounded-lg ${className}`}
     onMouseEnter={()=>hover&&setH(true)} onMouseLeave={()=>hover&&setH(false)}
-    style={{background:C.paper,border:`1px solid ${h?C.lineStrong:C.line}`,boxShadow:h?E.e2:E.e1,
-      transform:h?"translateY(-2px)":"none",transition:`all .28s ${EASE}`,...style}} {...rest}>{children}</div>;
+    style={{background:C.paper,border:`1px solid ${h?C.lineStrong:C.line}`,
+      transition:"border-color .15s",...style}} {...rest}>{children}</div>;
 }
 function Tag({children,tone}){
   return <span className="inline-flex items-center px-1.5 py-0.5 rounded"
@@ -176,7 +177,7 @@ function Tip({label,children,side="top"}){
 applyPrefs();
 function Field({label,children,hint,required}){
   return <label className="block">
-    <span className="flex items-center gap-1 mb-1.5" style={{fontSize:11,fontWeight:700,color:C.muted,letterSpacing:".07em",textTransform:"uppercase"}}>
+    <span className="flex items-center gap-1 mb-1.5" style={{fontSize:12,fontWeight:600,color:C.muted}}>
       {label}{required&&<span style={{color:C.red}}>*</span>}</span>
     {children}{hint&&<span className="block mt-1.5" style={{fontSize:12,color:C.faint}}>{hint}</span>}
   </label>;
@@ -227,7 +228,7 @@ function Modal({open,onClose,title,subtitle,children,footer,width="max-w-lg",ico
   if(!open) return null;
   return <div className="fixed inset-0 z-50 flex items-center justify-center p-4"
     style={{background:"rgba(13,31,51,.5)",backdropFilter:"blur(3px)",animation:`fadeIn .2s ${EASE}`}} onClick={onClose}>
-    <div className={`w-full ${width} rounded-2xl overflow-hidden`} style={{background:C.paper,boxShadow:E.e4,animation:`modalIn .32s ${EASE}`,zoom:ZOOM}} onClick={e=>e.stopPropagation()}>
+    <div className={`w-full ${width} rounded-xl overflow-hidden`} style={{background:C.paper,boxShadow:E.e4,animation:`modalIn .32s ${EASE}`,zoom:ZOOM}} onClick={e=>e.stopPropagation()}>
       <div className="flex items-start gap-3 px-6 py-4" style={{borderBottom:`1px solid ${C.line}`}}>
         {Icon&&<div className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0" style={{background:C.blue50}}><Icon size={18} style={{color:C.blue}}/></div>}
         <div className="flex-1 min-w-0">
@@ -243,7 +244,7 @@ function Modal({open,onClose,title,subtitle,children,footer,width="max-w-lg",ico
 }
 function Empty({icon:Icon,title,body,action}){
   return <div className="flex flex-col items-center justify-center py-16 px-6 text-center">
-    <div className="w-14 h-14 rounded-2xl flex items-center justify-center mb-4" style={{background:C.canvas,border:`1px solid ${C.line}`}}>
+    <div className="w-14 h-14 rounded-xl flex items-center justify-center mb-4" style={{background:C.canvas,border:`1px solid ${C.line}`}}>
       <Icon size={24} style={{color:C.faint}} strokeWidth={1.8}/></div>
     <p style={{fontSize:14.5,fontWeight:600,color:C.ink}}>{title}</p>
     <p className="mt-1.5 max-w-sm" style={{fontSize:13,color:C.muted,lineHeight:1.6}}>{body}</p>
@@ -256,7 +257,7 @@ function PageHead({eyebrow,title,desc,action,crumbs}){
       {crumbs.map((c,i)=><React.Fragment key={c}>{i>0&&<ChevronRight size={12}/>}
         <span style={{color:i===crumbs.length-1?C.muted:C.faint}}>{c}</span></React.Fragment>)}</div>}
     <div className="flex flex-wrap items-end justify-between gap-3">
-      <div>{eyebrow&&<div style={{fontFamily:mono,fontSize:11,fontWeight:600,color:C.blue,letterSpacing:".12em",textTransform:"uppercase",marginBottom:5}}>{eyebrow}</div>}
+      <div>
         <h1 style={{fontSize:22,fontWeight:700,color:C.ink,letterSpacing:"-.02em",lineHeight:1.2}}>{title}</h1>
         {desc&&<p className="mt-1.5" style={{fontSize:13.5,color:C.muted}}>{desc}</p>}</div>
       {action}
@@ -282,7 +283,7 @@ function DataTable({columns,rows,empty,dense,onRowClick}){
     <thead><tr>{columns.map(c=>{ const on=sort.key===c.key;
       return <th key={c.key} className={`${pad} text-left sticky top-0 z-10`}
         style={{background:C.canvas,borderBottom:`1px solid ${C.line}`,fontSize:11,fontWeight:700,color:C.muted,
-          letterSpacing:".06em",textTransform:"uppercase",width:c.width,whiteSpace:"nowrap",cursor:c.sortable?"pointer":"default"}}
+          width:c.width,whiteSpace:"nowrap",cursor:c.sortable?"pointer":"default"}}
         onClick={()=>c.sortable&&setSort({key:c.key,dir:on&&sort.dir==="asc"?"desc":"asc"})}>
         <span className="inline-flex items-center gap-1.5">{c.label}
           {c.sortable&&(on?(sort.dir==="asc"?<ChevronUp size={12} style={{color:C.blue}}/>:<ChevronDown size={12} style={{color:C.blue}}/>):<ChevronsUpDown size={12} style={{color:C.faint,opacity:.6}}/>)}</span>
@@ -310,7 +311,7 @@ function BrandMark({size=36}){
   return <div className="flex items-center justify-center shrink-0" style={{width:size,height:size,borderRadius:size*0.3,background:`linear-gradient(180deg, ${C.railTop}, ${C.rail})`}}><Radiation size={Math.round(size*0.56)} color="#fff" strokeWidth={2}/></div>;
 }
 function Logo({size=36,light=false}){
-  return <div className="rounded-xl flex items-center justify-center shrink-0"
+  return <div className="rounded-lg flex items-center justify-center shrink-0"
     style={{width:size,height:size,background:light?"rgba(255,255,255,.13)":C.blue50,border:`1px solid ${light?"rgba(255,255,255,.2)":C.blue100}`}}>
     <svg width={size*.56} height={size*.56} viewBox="0 0 24 24" fill="none">
       <path d="M12 2.5 3.5 6v6.2c0 5.1 3.6 8.6 8.5 9.8 4.9-1.2 8.5-4.7 8.5-9.8V6L12 2.5Z" stroke={light?"#fff":C.blue} strokeWidth="1.7" strokeLinejoin="round"/>
@@ -369,7 +370,7 @@ function CommandPalette({open,onClose,equipment,tickets,onGo,onOpenEquip,nav}){
   if(!open) return null; let lastType=null;
   return <div className="fixed inset-0 z-50 flex items-start justify-center pt-24 px-4"
     style={{background:"rgba(13,31,51,.5)",backdropFilter:"blur(3px)",animation:`fadeIn .18s ${EASE}`}} onClick={onClose}>
-    <div className="w-full max-w-lg rounded-2xl overflow-hidden" style={{background:C.paper,boxShadow:E.e4,animation:`modalIn .28s ${EASE}`}} onClick={e=>e.stopPropagation()}>
+    <div className="w-full max-w-lg rounded-xl overflow-hidden" style={{background:C.paper,boxShadow:E.e4,animation:`modalIn .28s ${EASE}`}} onClick={e=>e.stopPropagation()}>
       <div className="flex items-center gap-3 px-4 py-3.5" style={{borderBottom:`1px solid ${C.line}`}}>
         <Search size={17} style={{color:C.faint}}/>
         <input ref={inputRef} value={q} onChange={e=>{setQ(e.target.value);setIdx(0);}} placeholder="Search equipment, tickets and pages"
@@ -382,7 +383,7 @@ function CommandPalette({open,onClose,equipment,tickets,onGo,onOpenEquip,nav}){
           <p className="mt-1" style={{fontSize:12.5,color:C.muted}}>Try an asset tag such as PX-03, or a ticket number.</p></div>}
         {items.map((it,i)=>{ const showHead=it.type!==lastType; lastType=it.type; const on=i===idx;
           return <React.Fragment key={i}>
-            {showHead&&<div className="px-4 pt-2.5 pb-1" style={{fontSize:10.5,fontWeight:700,color:C.faint,letterSpacing:".08em",textTransform:"uppercase"}}>{it.type}</div>}
+            {showHead&&<div className="px-4 pt-2.5 pb-1" style={{fontSize:12,fontWeight:600,color:C.faint}}>{it.type}</div>}
             <button onMouseEnter={()=>setIdx(i)} onClick={()=>{it.act();onClose();}} className="w-full flex items-center gap-3 px-4 py-2.5 text-left"
               style={{background:on?C.blue50:"transparent",transition:`background .12s ${EASE}`}}>
               <it.icon size={16} style={{color:on?C.blue:C.faint}}/>
@@ -416,14 +417,14 @@ function Sidebar({page,setPage,user,open,setOpen,counts,collapsed,setCollapsed})
     <aside className={`fixed lg:static inset-y-0 left-0 z-40 flex flex-col ${open?"translate-x-0":"-translate-x-full lg:translate-x-0"}`}
       style={{width:W,background:`linear-gradient(180deg, ${C.railTop}, ${C.rail})`,transition:`all .3s ${EASE}`}}>
       <div className="flex items-center gap-2.5 px-4 shrink-0" style={{height:61,borderBottom:"1px solid rgba(255,255,255,.08)"}}>
-        <div className="flex items-center justify-center shrink-0 rounded-xl" style={{width:36,height:36,background:"rgba(255,255,255,.1)",border:"1px solid rgba(255,255,255,.14)"}}><Radiation size={20} color="#fff" strokeWidth={2}/></div>
+        <div className="flex items-center justify-center shrink-0 rounded-lg" style={{width:36,height:36,background:"rgba(255,255,255,.1)",border:"1px solid rgba(255,255,255,.14)"}}><Radiation size={20} color="#fff" strokeWidth={2}/></div>
         {!collapsed&&<div className="leading-tight min-w-0" style={{animation:`fadeIn .3s ${EASE}`}}>
           <div style={{fontSize:18,fontWeight:700,color:"#fff",letterSpacing:"normal"}}>DRIS</div>
           <div className="truncate" style={{fontSize:11,color:"#BFDBFE",marginTop:2}}>Radiology Management System</div></div>}
       </div>
       <nav className="flex-1 px-2.5 py-3 overflow-y-auto">
         {groups.map(g=><div key={g} className="mb-3">
-          {!collapsed&&<div className="px-2.5 pb-1.5" style={{fontSize:9.5,fontWeight:700,color:"rgba(255,255,255,.38)",letterSpacing:".12em",textTransform:"uppercase"}}>{g}</div>}
+          {!collapsed&&<div className="px-2.5 pb-1.5" style={{fontSize:12,fontWeight:500,color:"rgba(255,255,255,.45)"}}>{g}</div>}
           {items.filter(i=>i.group===g).map(n=>{ const active=page===n.key; const badge=counts[n.key];
             const btn=<button key={n.key} onClick={()=>{setPage(n.key);setOpen(false);}}
               className="w-full flex items-center gap-2.5 px-2.5 rounded-lg mb-0.5 relative"
@@ -444,7 +445,6 @@ function Sidebar({page,setPage,user,open,setOpen,counts,collapsed,setCollapsed})
         {!collapsed&&<div className="px-2 pb-2.5">
           <div className="flex items-center gap-1.5 mb-1"><Building2 size={11} style={{color:"rgba(255,255,255,.45)"}}/>
             <span style={{fontSize:11,color:"rgba(255,255,255,.55)"}}>King Abdulaziz Medical City</span></div>
-          <div style={{fontFamily:mono,fontSize:10,color:"rgba(255,255,255,.32)"}}>dris.health · v2.4.1</div>
           <div className="mt-2 leading-tight" style={{fontSize:10.5,color:"rgba(255,255,255,.45)"}}>Designed &amp; Developed by<div style={{fontSize:11.5,fontWeight:600,color:"rgba(255,255,255,.8)",marginTop:1}}>Omar Almutairi</div></div></div>}
         <button onClick={()=>setCollapsed(!collapsed)} className="hidden lg:flex w-full items-center justify-center gap-2 rounded-lg"
           style={{height:32,background:"rgba(255,255,255,.07)",color:"rgba(255,255,255,.7)",fontSize:12,fontWeight:600}}>
@@ -465,7 +465,6 @@ function Topbar({user,setUser,session,equipment,tickets,setPage,onEndSession,onM
       onMouseEnter={e=>{e.currentTarget.style.borderColor=C.lineStrong;e.currentTarget.style.background=C.paper;}}
       onMouseLeave={e=>{e.currentTarget.style.borderColor=C.line;e.currentTarget.style.background=C.canvas;}}>
       <Search size={15} style={{color:C.faint}}/><span className="flex-1 text-left" style={{fontSize:13,color:C.faint}}>Search…</span>
-      <kbd className="flex items-center gap-0.5" style={{fontFamily:mono,fontSize:10.5,color:C.muted,background:C.paper,padding:"2px 5px",borderRadius:4,border:`1px solid ${C.line}`}}><Command size={9}/>K</kbd>
     </button>
     <div className="flex-1 md:hidden"/>
     <SessionCapsule session={session} equipment={equipment} onEnd={onEndSession}/>
@@ -479,7 +478,7 @@ function Topbar({user,setUser,session,equipment,tickets,setPage,onEndSession,onM
           <div style={{fontSize:11,color:C.muted}}>{user.role}</div></div><ChevronDown size={13} style={{color:C.faint}}/>
       </button>
       {menu&&<><div className="fixed inset-0 z-30" onClick={()=>setMenu(false)}/>
-        <div className="absolute right-0 mt-2 w-64 rounded-xl overflow-hidden z-40" style={{background:C.paper,border:`1px solid ${C.line}`,boxShadow:E.e3,animation:`popIn .22s ${EASE}`}}>
+        <div className="absolute right-0 mt-2 w-64 rounded-lg overflow-hidden z-40" style={{background:C.paper,border:`1px solid ${C.line}`,boxShadow:E.e3,animation:`popIn .22s ${EASE}`}}>
           <div className="flex items-center gap-3 px-4 py-3.5" style={{borderBottom:`1px solid ${C.line}`,background:C.canvas}}>
             <Avatar name={user.name} size={38}/><div className="min-w-0">
               <div style={{fontSize:13.5,fontWeight:700,color:C.ink}}>{user.name}</div>
@@ -518,7 +517,7 @@ function LoginPage({onSignIn,onPasskey}){
       <div className="flex items-center gap-3"><img src="/logo.png" alt="RadVision" style={{height:44,objectFit:"contain"}}/>
         <div><div style={{fontFamily:mono,fontSize:18,fontWeight:700,color:"#fff",letterSpacing:".04em"}}>RadVision</div>
           <div style={{fontSize:10.5,color:"rgba(255,255,255,.6)",letterSpacing:".12em",textTransform:"uppercase"}}>Inspect · Track · Improve</div></div></div>
-      <h1 className="mt-6" style={{fontSize:26,fontWeight:700,color:"#fff",lineHeight:1.18,letterSpacing:"-.02em"}}>Every machine accounted for, every shift.</h1>
+      <h1 className="mt-6" style={{fontSize:26,fontWeight:700,color:"#fff",lineHeight:1.18,letterSpacing:"-.02em"}}>X-Ray inspections, maintenance and leave in one place.</h1>
       <p className="mt-2" style={{fontSize:13,color:"rgba(255,255,255,.68)",lineHeight:1.55}}>Daily inspections, maintenance escalation and staff vacation planning across MNGHA facilities.</p>
     </div>
     <div className="hidden lg:flex flex-col justify-between w-1/2 p-14 relative overflow-hidden"
@@ -538,15 +537,9 @@ function LoginPage({onSignIn,onPasskey}){
 
       </div>
       <div className="relative" style={{animation:`fadeRise .7s ${EASE} .1s both`}}>
-        <div style={{fontFamily:mono,fontSize:11,fontWeight:600,color:"rgba(255,255,255,.45)",letterSpacing:".16em",textTransform:"uppercase",marginBottom:20}}>Smart Radiology Inspection &amp; Asset Management Platform</div>
-        <h1 style={{fontSize:40,fontWeight:700,color:"#fff",lineHeight:1.14,letterSpacing:"-.028em"}}>Every machine<br/>accounted for,<br/>every shift.</h1>
+        <h1 style={{fontSize:40,fontWeight:700,color:"#fff",lineHeight:1.14,letterSpacing:"-.028em"}}>X-Ray inspections,<br/>maintenance<br/>and leave.</h1>
         <p className="mt-5 max-w-md" style={{fontSize:15,color:"rgba(255,255,255,.68)",lineHeight:1.65}}>
           Daily inspections, maintenance escalation and staff vacation planning across MNGHA facilities.</p>
-        <div className="flex gap-8 mt-10 pt-8" style={{borderTop:"1px solid rgba(255,255,255,.12)"}}>
-          {[["16","Assets tracked"],["94%","Inspection rate"],["3","Open tickets"]].map(([v,l])=>
-            <div key={l}><div style={{fontFamily:mono,fontSize:26,fontWeight:700,color:"#fff"}}>{v}</div>
-              <div style={{fontSize:11.5,color:"rgba(255,255,255,.5)",marginTop:2}}>{l}</div></div>)}
-        </div>
       </div>
       <div className="relative flex items-center gap-3">
         <img src="/mngha.png" alt="MNGHA" style={{height:34,objectFit:"contain",opacity:.55}}/>
@@ -562,7 +555,7 @@ function LoginPage({onSignIn,onPasskey}){
 
 
         <h2 style={{fontSize:25,fontWeight:700,color:C.ink,letterSpacing:"-.022em"}}>Sign in</h2>
-        <p className="mt-2 mb-8" style={{fontSize:13.5,color:C.muted,lineHeight:1.6}}>Smart Radiology Inspection &amp; Asset Management Platform</p>
+        <p className="mt-2 mb-8" style={{fontSize:13.5,color:C.muted,lineHeight:1.6}}>Medical Imaging Department</p>
         <div className="space-y-4">
           <Field label="Username"><input aria-label="Username" autoComplete="username" value={username} onChange={e=>setUsername(e.target.value)} onKeyDown={e=>e.key==="Enter"&&go()} style={inputStyle}/></Field>
           <Field label="Password"><input aria-label="Password" autoComplete="current-password" type="password" value={password} onChange={e=>setPassword(e.target.value)} onKeyDown={e=>e.key==="Enter"&&go()} style={inputStyle}/></Field>
@@ -572,7 +565,7 @@ function LoginPage({onSignIn,onPasskey}){
           {passkeySupported()&&<Button size="lg" full variant="secondary" onClick={goFace} disabled={busy} icon={ScanFace}>Sign in with Face ID</Button>}
           <div className="flex items-center justify-between pt-1">
             <button type="button" onClick={()=>setForgot(f=>!f)} aria-expanded={forgot} style={{fontSize:13,color:C.blue,fontWeight:600}}>Forgot password</button>
-            <span className="flex items-center gap-1.5" style={{fontSize:11.5,color:C.faint}}><Lock size={11}/> SSO enabled</span></div>
+            </div>
           {forgot&&<div role="status" className="rounded-lg px-3.5 py-3" style={{background:C.blue50,border:`1px solid ${C.line}`,fontSize:12.5,color:C.ink,lineHeight:1.5}}>Contact your supervisor or the system administrator to reset your password. After signing in, you can change it anytime from your profile menu.</div>}
         </div>
         <div className="mt-10 pt-5 flex items-center gap-3" style={{borderTop:`1px solid ${C.line}`}}>
@@ -590,15 +583,15 @@ function LoginPage({onSignIn,onPasskey}){
 
 /* ═══ STAT CARD ═══ */
 function StatCard({label,value,suffix="",tone=C.ink,spark,trend,sub,delay=0,loading}){
-  const n=useCountUp(loading?0:value);
+  const n=loading?0:value;
   if(loading) return <Card className="p-4"><Skeleton w="52%" h={10}/><Skeleton w="38%" h={26} className="mt-3"/><Skeleton w="70%" h={9} className="mt-3"/></Card>;
   const up=trend>0;
-  return <Card hover className="p-4" style={{animation:`fadeRise .5s ${EASE} both`,animationDelay:`${delay}ms`}}>
-    <div style={{fontSize:10.5,fontWeight:700,color:C.muted,letterSpacing:".07em",textTransform:"uppercase"}}>{label}</div>
+  return <Card className="p-4">
+    <div style={{fontSize:13,fontWeight:500,color:C.muted}}>{label}</div>
     <div className="flex items-end justify-between mt-2.5 gap-2">
       <div className="flex items-baseline gap-0.5">
-        <span style={{fontFamily:mono,fontSize:27,fontWeight:700,color:tone,letterSpacing:"-.03em",lineHeight:1}}>{Math.round(n)}</span>
-        {suffix&&<span style={{fontFamily:mono,fontSize:15,fontWeight:600,color:tone,opacity:.65}}>{suffix}</span>}</div>
+        <span style={{fontSize:26,fontWeight:600,color:C.ink,fontVariantNumeric:"tabular-nums",lineHeight:1}}>{Math.round(n)}</span>
+        {suffix&&<span style={{fontSize:15,fontWeight:500,color:C.muted}}>{suffix}</span>}</div>
       {spark&&<Sparkline data={spark} color={tone}/>}</div>
     <div className="flex items-center gap-1.5 mt-2.5">
       {trend!==undefined&&trend!==0&&<span className="inline-flex items-center gap-0.5 px-1 py-0.5 rounded"
@@ -612,12 +605,11 @@ function StatCard({label,value,suffix="",tone=C.ink,spark,trend,sub,delay=0,load
 function EquipmentCard({eq,onOpen,onStart,canStart,delay=0}){
   const s=STATUS[eq.status]; const ppmDays=eq.nextPPM?daysUntil(eq.nextPPM):999; const ok=eq.lastInspection===todayStr();
   const lowBat=eq.battery!==null&&eq.battery<25;
-  return <Card hover className="overflow-hidden" style={{animation:`fadeRise .5s ${EASE} both`,animationDelay:`${delay}ms`}}>
-    <div style={{height:3,background:s.dot}}/>
+  return <Card hover className="overflow-hidden">
     <div className="p-4">
       <div className="flex items-start justify-between gap-2 mb-3.5">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style={{background:s.bg,border:`1px solid ${s.dot}22`}}>
+          <div className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0" style={{background:s.bg,border:`1px solid ${s.dot}22`}}>
             {eq.kind==="Portable"?<PortableXray size={18} style={{color:s.fg}}/>:<XrayRoom size={18} style={{color:s.fg}}/>}</div>
           <div className="min-w-0"><div className="truncate" style={{fontSize:14,fontWeight:700,color:C.ink,letterSpacing:"-.01em"}}>{eq.name}</div>
             <div className="flex items-center gap-1.5 mt-1"><Tag>{eq.tag}</Tag><span className="truncate" style={{fontSize:11,color:C.faint}}>{eq.model}</span></div></div></div>
@@ -669,9 +661,6 @@ function ActivityFeed({items,loading}){
   </Card>;
 }
 
-const COMPLIANCE=[{week:"W22",pct:88},{week:"W23",pct:91},{week:"W24",pct:87},{week:"W25",pct:94},{week:"W26",pct:96},{week:"W27",pct:93},{week:"W28",pct:97},{week:"W29",pct:94}];
-const UTILISATION=[{name:"PX-02",hours:31},{name:"PX-03",hours:27},{name:"PX-05",hours:19},{name:"PX-06",hours:34},{name:"PX-08",hours:22},{name:"RM-01",hours:41},{name:"RM-02",hours:38},{name:"RM-05",hours:33}];
-const DOWNTIME=[{month:"Feb",hours:41},{month:"Mar",hours:28},{month:"Apr",hours:52},{month:"May",hours:34},{month:"Jun",hours:22},{month:"Jul",hours:47}];
 
 /* ═══ DASHBOARD ═══ */
 function Dashboard({equipment,tickets,activity,user,session,onOpen,onStart,loading,setPage}){
@@ -686,16 +675,16 @@ function Dashboard({equipment,tickets,activity,user,session,onOpen,onStart,loadi
   const compliance=equipment.length?Math.round(((equipment.length-s.pending)/equipment.length)*100):0;
   const cards=[
     {label:"Total assets",value:s.total,tone:C.ink,sub:"Registered"},
-    {label:"Available",value:s.available,tone:C.green,trend:12,sub:"Ready now"},
-    {label:"In use",value:s.inUse,tone:C.blue,trend:-8,sub:"Active"},
-    {label:"Maintenance",value:s.maintenance,tone:C.red,trend:4,sub:"Out of service"},
-    {label:"Pending checks",value:s.pending,tone:C.amber,trend:-22,sub:"Due today"},
+    {label:"Available",value:s.available,tone:C.green,sub:"Ready now"},
+    {label:"In use",value:s.inUse,tone:C.blue,sub:"Active"},
+    {label:"Maintenance",value:s.maintenance,tone:C.red,sub:"Out of service"},
+    {label:"Pending checks",value:s.pending,tone:C.amber,sub:"Due today"},
     {label:"Open tickets",value:s.open,tone:C.amber,sub:"Unresolved"},
     {label:"Upcoming PPM",value:s.ppm,tone:C.ink,sub:"Next 14 days"},
     {label:"Upcoming QC",value:s.qc,tone:C.ink,sub:"Next 14 days"},
   ];
   return <div>
-    <PageHead eyebrow={fmtDate(todayStr())} title={`Good morning, ${user.name.split(" ")[0]}`}
+    <PageHead eyebrow={fmtDate(todayStr())} title={`${greeting()}, ${user.name.split(" ")[0]}`}
       desc={s.pending>0?`${s.pending} ${s.pending===1?"asset needs":"assets need"} a daily inspection before use.`:"Every asset has been inspected for this shift."}
       action={<div className="flex gap-2"><Button variant="secondary" size="sm" icon={Download} disabled={loading} onClick={()=>window.print()}>Export</Button>
         {canInspect(user)&&<Button size="sm" icon={ClipboardCheck} onClick={()=>setPage("inspection")}>Start inspection</Button>}</div>}/>
@@ -726,24 +715,14 @@ function Dashboard({equipment,tickets,activity,user,session,onOpen,onStart,loadi
       </div></div>
       <div className="space-y-5">
         <Card className="p-5"><SubHead title="Shift readiness" desc="Inspection completion"/>
-          <div className="flex items-end gap-3 mb-3"><span style={{fontFamily:mono,fontSize:34,fontWeight:700,color:compliance>=90?C.green:C.amber,letterSpacing:"-.03em",lineHeight:1}}>{Math.round(useCountUp(loading?0:compliance))}%</span>
+          <div className="flex items-end gap-3 mb-3"><span style={{fontSize:34,fontWeight:600,fontVariantNumeric:"tabular-nums",color:C.ink,lineHeight:1}}>{Math.round(useCountUp(loading?0:compliance))}%</span>
             <span className="mb-1" style={{fontSize:12.5,color:C.muted}}>{equipment.length-s.pending} of {equipment.length} assets</span></div>
           <Progress value={loading?0:compliance} tone={compliance>=90?C.green:C.amber} height={6}/>
           <div className="grid grid-cols-3 gap-2 mt-4 pt-4" style={{borderTop:`1px solid ${C.line}`}}>
             {[["Passed",equipment.length-s.pending,C.green],["Pending",s.pending,C.amber],["Faults",tickets.filter(t=>t.status!=="Closed").length,C.red]].map(([l,v,col])=>
-              <div key={l}><div style={{fontFamily:mono,fontSize:17,fontWeight:700,color:col}}>{v}</div><div style={{fontSize:11,color:C.faint}}>{l}</div></div>)}</div>
+              <div key={l}><div style={{fontSize:17,fontWeight:600,color:C.ink}}>{v}</div><div style={{fontSize:11,color:C.faint}}>{l}</div></div>)}</div>
         </Card>
         <ActivityFeed items={activity} loading={loading}/>
-        <Card className="p-5"><SubHead title="Compliance trend" desc="Last 8 weeks"/>
-          <div style={{height:132}}><ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={COMPLIANCE} margin={{top:4,right:2,left:-26,bottom:0}}>
-              <defs><linearGradient id="gc" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={C.blue} stopOpacity={.25}/><stop offset="100%" stopColor={C.blue} stopOpacity={0}/></linearGradient></defs>
-              <CartesianGrid strokeDasharray="2 4" stroke={C.line} vertical={false}/>
-              <XAxis dataKey="week" tick={{fontSize:10,fill:C.faint,fontFamily:mono}} axisLine={false} tickLine={false}/>
-              <YAxis domain={[80,100]} tick={{fontSize:10,fill:C.faint,fontFamily:mono}} axisLine={false} tickLine={false}/>
-              <Tooltip content={<ChartTip unit="%" name="Inspection compliance"/>} cursor={{stroke:C.lineStrong,strokeDasharray:"3 3"}}/>
-              <Area type="monotone" dataKey="pct" stroke={C.blue} strokeWidth={2.2} fill="url(#gc)" animationDuration={900}/>
-            </AreaChart></ResponsiveContainer></div></Card>
       </div>
     </div>
   </div>;
@@ -813,7 +792,7 @@ function InspectionPage({equipment,inspections,user,onInspect,loading}){
 
     <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
       <StatCard label="Due today" value={due.length} tone={C.amber} sub="Not yet checked" loading={loading} delay={0}/>
-      <StatCard label="Completed" value={done.length} tone={C.green} sub="Signed off" trend={18} loading={loading} delay={45}/>
+      <StatCard label="Completed" value={done.length} tone={C.green} sub="Signed off" loading={loading} delay={45}/>
       <StatCard label="Reported faults" value={flagged.length} tone={C.red} sub="Awaiting review" loading={loading} delay={90}/>
       <StatCard label="Compliance" value={pct} suffix="%" tone={pct>=90?C.green:C.amber} sub="This shift" loading={loading} delay={135}/>
     </div>
@@ -852,7 +831,7 @@ function InspectionPage({equipment,inspections,user,onInspect,loading}){
         return <Card key={i.id} className="p-4" style={{animation:`fadeRise .45s ${EASE} both`,animationDelay:`${idx*55}ms`}}>
           <div className="flex flex-wrap items-start justify-between gap-3 mb-3.5">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style={{background:C.red50}}><AlertTriangle size={18} style={{color:C.red}}/></div>
+              <div className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0" style={{background:C.red50}}><AlertTriangle size={18} style={{color:C.red}}/></div>
               <div><div className="flex items-center gap-2"><span style={{fontSize:14,fontWeight:700,color:C.ink}}>{eq?.name}</span><Tag>{i.id.slice(0,8)}</Tag></div>
                 <p className="mt-0.5" style={{fontSize:12,color:C.muted}}>Reported by {i.by} · {fmtDate(i.date)}</p></div></div>
             <StatusBadge status={eq?.status||"Offline"}/></div>
@@ -914,7 +893,7 @@ function TicketsPage({tickets,equipment,user,onCreate,onComment,onPhoto,loading}
               <div key={k} className="flex justify-between gap-2" style={{fontSize:12.5}}><dt style={{color:C.faint}}>{k}</dt><dd style={{color:C.ink,fontWeight:500}}>{v}</dd></div>)}</dl>
           <p className="mb-5" style={{fontSize:13,color:C.ink2,lineHeight:1.65}}>{sel.description}</p>
           <TicketPhotoGallery C={C} ticket={sel} canAdd={canManageTickets(user)} onAdded={(id,pid)=>{onPhoto(id,pid);setSel(x=>x&&x.id===id?{...x,photos:[...(x.photos||[]),pid]}:x);}}/>
-          <div className="mb-2.5" style={{fontSize:10.5,fontWeight:700,color:C.muted,letterSpacing:".07em",textTransform:"uppercase"}}>Activity ({sel.comments.length})</div>
+          <div className="mb-2.5" style={{fontSize:12,fontWeight:600,color:C.muted}}>Activity ({sel.comments.length})</div>
           <div className="space-y-2.5 mb-4">
             {sel.comments.length===0&&<p style={{fontSize:12.5,color:C.faint}}>No comments yet.</p>}
             {sel.comments.map((c,i)=><div key={i} className="flex gap-2.5"><Avatar name={c.by} size={26}/>
@@ -933,59 +912,52 @@ function TicketsPage({tickets,equipment,user,onCreate,onComment,onPhoto,loading}
 }
 
 /* ═══ REPORTS PAGE ═══ */
-function ReportsPage({equipment,tickets,user,loading}){
+function ReportsPage({equipment,tickets,inspections,user,loading}){
   const [range,setRange]=useState("30d");
+  const days=range==="7d"?7:range==="30d"?30:90;
+  const since=new Date(Date.now()-(days-1)*86400000).toISOString().slice(0,10);
+  const inRange=inspections.filter(i=>i.date&&i.date>=since);
   const byStatus=["Available","In Use","Reserved","Maintenance","Offline"]
     .map(s=>({name:s,value:equipment.filter(e=>e.status===s).length,fill:STATUS[s].dot})).filter(d=>d.value>0);
   const pct=equipment.length?Math.round((equipment.filter(e=>e.lastInspection===todayStr()).length/equipment.length)*100):0;
+  const perDay=Array.from({length:Math.min(days,30)},(_,i)=>{ const d=new Date(Date.now()-(Math.min(days,30)-1-i)*86400000).toISOString().slice(0,10);
+    const list=inspections.filter(x=>x.date===d); return {day:d.slice(8)+"/"+d.slice(5,7),passed:list.filter(x=>!x.flagged).length,faults:list.filter(x=>x.flagged).length}; });
+  const byStaff=Object.entries(inRange.reduce((m,i)=>{ const k=i.by||"Unknown"; m[k]=(m[k]||0)+1; return m; },{}))
+    .map(([name,count])=>({name,count})).sort((a,b)=>b.count-a.count).slice(0,10);
+  const noData=<div className="flex items-center justify-center" style={{height:"100%",fontSize:12.5,color:C.faint}}>No inspections recorded in this period yet.</div>;
   return <div>
-    <PageHead crumbs={["Insights","Reports"]} eyebrow="Department analytics" title="Reports"
-      desc="Utilisation, compliance and downtime across the radiology asset register."
+    <PageHead crumbs={["Insights","Reports"]} eyebrow="Medical Imaging" title="Reports"
+      desc="Inspections, faults and maintenance from the records in DRIS."
       action={<div className="flex gap-2">
-        <Segmented size="sm" value={range} onChange={setRange} options={[{value:"7d",label:"7d"},{value:"30d",label:"30d"},{value:"90d",label:"90d"}]}/>
+        <Segmented size="sm" value={range} onChange={setRange} options={[{value:"7d",label:"7 days"},{value:"30d",label:"30 days"},{value:"90d",label:"90 days"}]}/>
         <Button variant="secondary" size="sm" icon={Download} onClick={()=>window.print()}>Export PDF</Button></div>}/>
-    {atLeast(user,"Manager")&&<Card className="p-3.5 mb-5" style={{background:C.blue50,borderColor:C.blue100}}>
-      <div className="flex items-center gap-3"><Building2 size={16} style={{color:C.blue}}/>
-        <p style={{fontSize:12.5,color:"#0B4C90"}}>Viewing <strong>King Abdulaziz Medical City</strong>. {user.role==="Operations"?"All imaging modalities are in scope.":"Switch facility from Settings to compare sites."}</p></div></Card>}
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
-      <StatCard label="Compliance" value={pct} suffix="%" tone={C.green} trend={3} sub="Inspected today" loading={loading} delay={0}/>
-      <StatCard label="Downtime" value={47} suffix="h" tone={C.amber} trend={-14} sub="July to date" loading={loading} delay={45}/>
-      <StatCard label="Open tickets" value={tickets.filter(t=>t.status!=="Closed").length} tone={C.red} sub="All assets" loading={loading} delay={90}/>
-      <StatCard label="Mean repair" value={3} suffix=".2d" tone={C.ink} sub="Last 90 days" trend={-9} loading={loading} delay={135}/>
+      <StatCard label="Inspected today" value={pct} suffix="%" tone={C.green} sub={`of ${equipment.length} assets`} loading={loading} delay={0}/>
+      <StatCard label="Inspections" value={inRange.length} tone={C.blue} sub={`Last ${days} days`} loading={loading} delay={45}/>
+      <StatCard label="Faults found" value={inRange.filter(i=>i.flagged).length} tone={C.amber} sub={`Last ${days} days`} loading={loading} delay={90}/>
+      <StatCard label="Open tickets" value={tickets.filter(t=>t.status!=="Closed").length} tone={C.red} sub="All assets" loading={loading} delay={135}/>
     </div>
     <div className="grid lg:grid-cols-2 gap-5 mb-5">
-      <Card className="p-5"><SubHead title="Equipment utilisation" desc="Active session hours this week"/>
-        <div style={{height:250}}><ResponsiveContainer width="100%" height="100%">
-          <BarChart data={UTILISATION} margin={{top:4,right:4,left:-22,bottom:0}}>
+      <Card className="p-5"><SubHead title="Daily inspections" desc={days>30?"Last 30 days":`Last ${days} days`}/>
+        <div style={{height:250}}>{!inspections.length?noData:<ResponsiveContainer width="100%" height="100%">
+          <BarChart data={perDay} margin={{top:4,right:4,left:-22,bottom:0}}>
             <CartesianGrid strokeDasharray="2 4" stroke={C.line} vertical={false}/>
-            <XAxis dataKey="name" tick={{fontSize:10,fill:C.faint,fontFamily:mono}} axisLine={false} tickLine={false}/>
-            <YAxis tick={{fontSize:10,fill:C.faint,fontFamily:mono}} axisLine={false} tickLine={false}/>
-            <Tooltip content={<ChartTip unit="hours" name="Session time"/>} cursor={{fill:C.canvas}}/>
-            <Bar dataKey="hours" radius={[4,4,0,0]} animationDuration={800}>
-              {UTILISATION.map((d,i)=><Cell key={i} fill={d.hours>35?C.blueDeep:C.blue}/>)}</Bar>
-          </BarChart></ResponsiveContainer></div></Card>
-      <Card className="p-5"><SubHead title="Inspection compliance" desc="Weekly completion rate"/>
-        <div style={{height:250}}><ResponsiveContainer width="100%" height="100%">
-          <LineChart data={COMPLIANCE} margin={{top:4,right:4,left:-22,bottom:0}}>
-            <CartesianGrid strokeDasharray="2 4" stroke={C.line} vertical={false}/>
-            <XAxis dataKey="week" tick={{fontSize:10,fill:C.faint,fontFamily:mono}} axisLine={false} tickLine={false}/>
-            <YAxis domain={[80,100]} tick={{fontSize:10,fill:C.faint,fontFamily:mono}} axisLine={false} tickLine={false}/>
-            <Tooltip content={<ChartTip unit="%" name="Compliance"/>} cursor={{stroke:C.lineStrong,strokeDasharray:"3 3"}}/>
-            <Line type="monotone" dataKey="pct" stroke={C.green} strokeWidth={2.5}
-              dot={{r:3,fill:C.paper,stroke:C.green,strokeWidth:2}} activeDot={{r:5,fill:C.green,stroke:C.paper,strokeWidth:2}} animationDuration={900}/>
-          </LineChart></ResponsiveContainer></div></Card>
-      <Card className="p-5"><SubHead title="Downtime" desc="Hours out of service by month"/>
-        <div style={{height:230}}><ResponsiveContainer width="100%" height="100%">
-          <AreaChart data={DOWNTIME} margin={{top:4,right:4,left:-22,bottom:0}}>
-            <defs><linearGradient id="gd" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={C.amber} stopOpacity={.28}/><stop offset="100%" stopColor={C.amber} stopOpacity={0}/></linearGradient></defs>
-            <CartesianGrid strokeDasharray="2 4" stroke={C.line} vertical={false}/>
-            <XAxis dataKey="month" tick={{fontSize:10,fill:C.faint,fontFamily:mono}} axisLine={false} tickLine={false}/>
-            <YAxis tick={{fontSize:10,fill:C.faint,fontFamily:mono}} axisLine={false} tickLine={false}/>
-            <Tooltip content={<ChartTip unit="hours" name="Downtime"/>} cursor={{stroke:C.lineStrong,strokeDasharray:"3 3"}}/>
-            <Area type="monotone" dataKey="hours" stroke={C.amber} strokeWidth={2.2} fill="url(#gd)" animationDuration={900}/>
-          </AreaChart></ResponsiveContainer></div></Card>
-      <Card className="p-5"><SubHead title="Fleet status" desc="Current distribution across the register"/>
+            <XAxis dataKey="day" tick={{fontSize:10,fill:C.faint,fontFamily:mono}} axisLine={false} tickLine={false} interval="preserveStartEnd"/>
+            <YAxis allowDecimals={false} tick={{fontSize:10,fill:C.faint,fontFamily:mono}} axisLine={false} tickLine={false}/>
+            <Tooltip content={<ChartTip unit="inspections"/>} cursor={{fill:C.canvas}}/>
+            <Bar dataKey="passed" stackId="a" fill={C.green} name="Passed" animationDuration={800}/>
+            <Bar dataKey="faults" stackId="a" fill={C.amber} name="Faults" radius={[4,4,0,0]} animationDuration={800}/>
+          </BarChart></ResponsiveContainer>}</div></Card>
+      <Card className="p-5"><SubHead title="Inspections by staff" desc={`Last ${days} days`}/>
+        <div style={{height:250}}>{!byStaff.length?noData:<ResponsiveContainer width="100%" height="100%">
+          <BarChart data={byStaff} layout="vertical" margin={{top:4,right:12,left:10,bottom:0}}>
+            <CartesianGrid strokeDasharray="2 4" stroke={C.line} horizontal={false}/>
+            <XAxis type="number" allowDecimals={false} tick={{fontSize:10,fill:C.faint,fontFamily:mono}} axisLine={false} tickLine={false}/>
+            <YAxis type="category" dataKey="name" width={90} tick={{fontSize:11,fill:C.muted}} axisLine={false} tickLine={false}/>
+            <Tooltip content={<ChartTip unit="inspections"/>} cursor={{fill:C.canvas}}/>
+            <Bar dataKey="count" fill={C.blue} radius={[0,4,4,0]} animationDuration={800}/>
+          </BarChart></ResponsiveContainer>}</div></Card>
+      <Card className="p-5 lg:col-span-2"><SubHead title="Fleet status" desc="Current status of every asset"/>
         <div className="flex items-center gap-4">
           <div style={{height:200,flex:1}}><ResponsiveContainer width="100%" height="100%">
             <PieChart><Pie data={byStatus} dataKey="value" nameKey="name" innerRadius={52} outerRadius={80} paddingAngle={3} animationDuration={800}>
@@ -1000,8 +972,7 @@ function ReportsPage({equipment,tickets,user,loading}){
     <Card className="overflow-hidden">
       <div className="flex items-center justify-between px-5 py-4" style={{borderBottom:`1px solid ${C.line}`}}>
         <div><h3 style={{fontSize:14.5,fontWeight:700,color:C.ink}}>Maintenance history</h3>
-          <p className="mt-0.5" style={{fontSize:12.5,color:C.muted}}>All tickets raised in the current period</p></div>
-        <Button variant="secondary" size="sm" icon={Download}>CSV</Button></div>
+          <p className="mt-0.5" style={{fontSize:12.5,color:C.muted}}>All maintenance tickets</p></div></div>
       <DataTable rows={tickets} columns={[
         {key:"id",label:"Ticket",sortable:true,render:r=><Tag tone="blue">{r.id}</Tag>},
         {key:"equipId",label:"Asset",sortable:true,render:r=><span style={{fontWeight:500}}>{equipment.find(e=>e.id===r.equipId)?.name}</span>},
@@ -1052,7 +1023,6 @@ function UsersPage({users,current,loading,onAdd,onUpdated}){
 
 /* ═══ SETTINGS PAGE ═══ */
 function SettingsPage({user}){
-  const [notif,setNotif]=useState({inspection:true,tickets:true,ppm:true,qc:false});
   const [tab,setTab]=useState("display");
   const Toggle=({on,onClick})=><button onClick={onClick} className="relative rounded-full shrink-0"
     style={{width:40,height:23,background:on?C.blue:"#C3D0DE",transition:`background .24s ${EASE}`}}>
@@ -1060,53 +1030,30 @@ function SettingsPage({user}){
   return <div>
     <PageHead crumbs={["Administration","Settings"]} eyebrow="Preferences" title="Settings" desc="Manage your profile, alerts and session rules."/>
     <div className="mb-5"><Segmented value={tab} onChange={setTab} options={[
-      {value:"display",label:"Display"},{value:"profile",label:"Profile"},{value:"notifications",label:"Notifications"},{value:"sessions",label:"Sessions"},{value:"about",label:"About"}]}/></div>
+      {value:"display",label:"Display"},{value:"profile",label:"Profile"},{value:"about",label:"About"}]}/></div>
     {tab==="display"&&<Preferences C={C} dark={DARK_MODE}/>}
     <div className="max-w-3xl space-y-5">
       {tab==="profile"&&<Card className="p-5" style={{animation:`fadeRise .35s ${EASE}`}}>
         <div className="flex items-center gap-4 mb-5 pb-5" style={{borderBottom:`1px solid ${C.line}`}}>
           <Avatar name={user.name} size={56}/><div>
             <div style={{fontSize:16,fontWeight:700,color:C.ink}}>{user.name}</div>
-            <div style={{fontSize:13,color:C.muted}}>{user.role} · {user.department}</div></div>
-          <Button variant="secondary" size="sm" className="ml-auto">Change photo</Button></div>
+            <div style={{fontSize:13,color:C.muted}}>{user.role} · {user.department}</div></div></div>
         <div className="grid sm:grid-cols-2 gap-4">
-          <Field label="Full name"><input defaultValue={user.name} style={inputStyle}/></Field>
-          <Field label="Badge number"><input defaultValue={user.badge} style={{...inputStyle,fontFamily:mono}}/></Field>
-          <Field label="Email"><input defaultValue={user.email} style={inputStyle}/></Field>
-          <Field label="Department"><input defaultValue={user.department} style={inputStyle}/></Field>
-          <Field label="Shift pattern"><input defaultValue={user.shift} style={inputStyle}/></Field>
-          <Field label="Role" hint="Roles are assigned by a manager."><input defaultValue={user.role} disabled style={{...inputStyle,background:C.canvas,color:C.faint}}/></Field>
-        </div>
-        <div className="flex justify-end gap-2 mt-5 pt-5" style={{borderTop:`1px solid ${C.line}`}}>
-          <Button variant="secondary" size="sm">Cancel</Button><Button size="sm">Save changes</Button></div>
-      </Card>}
-      {tab==="notifications"&&<Card className="p-5" style={{animation:`fadeRise .35s ${EASE}`}}>
-        <SubHead title="Notifications" desc="Choose what DRIS sends you."/>
-        <div>{[["inspection","Inspection due","Alerts when an asset has not been inspected by the start of a shift."],
-          ["tickets","Ticket updates","Status changes and comments on tickets you raised."],
-          ["ppm","Planned maintenance","Reminders 14 days before a scheduled PPM."],
-          ["qc","Quality control","Notices when Medical Physics schedules or completes QC."]].map(([k,t,b],i)=>
-          <div key={k} className="flex items-start justify-between gap-5 py-3.5" style={{borderBottom:i<3?`1px solid ${C.line}`:"none"}}>
-            <div><div style={{fontSize:13.5,fontWeight:600,color:C.ink}}>{t}</div>
-              <div className="mt-0.5" style={{fontSize:12.5,color:C.muted,lineHeight:1.55}}>{b}</div></div>
-            <Toggle on={notif[k]} onClick={()=>setNotif({...notif,[k]:!notif[k]})}/></div>)}</div>
-      </Card>}
-      {tab==="sessions"&&<Card className="p-5" style={{animation:`fadeRise .35s ${EASE}`}}>
-        <SubHead title="NFC sessions" desc="Applies to every technologist in this department."/>
-        <div className="grid sm:grid-cols-2 gap-4">
-          <Field label="Activation window" hint="Time allowed to confirm after tapping a card."><input defaultValue="60 seconds" style={inputStyle}/></Field>
-          <Field label="Concurrent sessions" hint="One machine per technologist at a time."><input defaultValue="1 per user" disabled style={{...inputStyle,background:C.canvas,color:C.faint}}/></Field>
-          <Field label="Auto end after" hint="Idle sessions close automatically."><input defaultValue="4 hours" style={inputStyle}/></Field>
-          <Field label="Reader mode"><select style={inputStyle}><option>NFC card + badge fallback</option><option>NFC card only</option></select></Field>
+          <Field label="Full name"><input defaultValue={user.name} readOnly style={inputStyle}/></Field>
+          <Field label="Badge number"><input defaultValue={user.badge} readOnly style={{...inputStyle,fontFamily:mono}}/></Field>
+          <Field label="Email"><input defaultValue={user.email} readOnly style={inputStyle}/></Field>
+          <Field label="Department"><input defaultValue={user.department} readOnly style={inputStyle}/></Field>
+          <Field label="Shift pattern"><input defaultValue={user.shift} readOnly style={inputStyle}/></Field>
+          <Field label="Role" hint="Ask a manager to change your details."><input defaultValue={user.role} disabled style={{...inputStyle,background:C.canvas,color:C.faint}}/></Field>
         </div>
       </Card>}
       {tab==="about"&&<Card className="p-5" style={{animation:`fadeRise .35s ${EASE}`}}>
         <div className="flex items-center gap-3 mb-5 pb-5" style={{borderBottom:`1px solid ${C.line}`}}>
           <BrandMark size={44}/><div><div style={{fontFamily:mono,fontSize:18,fontWeight:700,color:C.ink,letterSpacing:".08em"}}>DRIS</div>
             <div style={{fontSize:12.5,color:C.muted}}>Improve Safety. Ensure Readiness.</div></div></div>
-        <dl className="space-y-3">{[["System","Daily Radiology Inspection & Equipment Management System"],["Version","2.4.1"],
-          ["Domain","dris.health"],["Facility","King Abdulaziz Medical City"],
-          ["Operator","Ministry of National Guard Health Affairs"],["Support","ext. 4417 · imaging.support@ngha.med.sa"]].map(([k,v])=>
+        <dl className="space-y-3">{[["System","Daily Radiology Inspection & Equipment Management System"],
+          ["Website","radvision.online"],["Facility","King Abdulaziz Medical City"],
+          ["Operator","Ministry of National Guard Health Affairs"]].map(([k,v])=>
           <div key={k} className="flex justify-between gap-6" style={{fontSize:13}}>
             <dt style={{color:C.faint}}>{k}</dt><dd className="text-right" style={{color:C.ink,fontWeight:500}}>{v}</dd></div>)}</dl>
       </Card>}
@@ -1132,11 +1079,11 @@ function NfcModal({open,equip,user,onClose,onConfirm}){
       <p style={{fontSize:14.5,fontWeight:600,color:C.ink}}>Hold your card against the reader</p>
       <p className="mt-1.5" style={{fontSize:13,color:C.muted}}>Reading badge…</p></div>}
     {phase==="confirm"&&<div style={{animation:`fadeRise .3s ${EASE}`}}>
-      <div className="flex items-center gap-3 p-3.5 rounded-xl mb-4" style={{background:C.green50,border:`1px solid #C8E6D5`}}>
+      <div className="flex items-center gap-3 p-3.5 rounded-lg mb-4" style={{background:C.green50,border:`1px solid #C8E6D5`}}>
         <div className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0" style={{background:"#CFEBDC"}}><CheckCircle2 size={18} style={{color:C.green}}/></div>
         <div><div style={{fontSize:13.5,fontWeight:700,color:"#0C5C36"}}>Card recognised</div>
           <div style={{fontSize:12.5,color:C.green}}>{user.name}{user.badge&&` · Badge ${user.badge}`}</div></div></div>
-      <div className="flex items-center gap-4 p-4 rounded-xl mb-4" style={{background:C.canvas,border:`1px solid ${C.line}`}}>
+      <div className="flex items-center gap-4 p-4 rounded-lg mb-4" style={{background:C.canvas,border:`1px solid ${C.line}`}}>
         <div className="relative shrink-0"><CountRing value={left} total={60} size={54}/>
           <span className="absolute inset-0 flex items-center justify-center" style={{fontFamily:mono,fontSize:15,fontWeight:700,color:left<=15?C.red:C.ink}}>{left}</span></div>
         <div><div style={{fontSize:13.5,fontWeight:600,color:C.ink}}>Confirm within {left} seconds</div>
@@ -1145,7 +1092,7 @@ function NfcModal({open,equip,user,onClose,onConfirm}){
         <div key={k} className="flex justify-between gap-3" style={{fontSize:13}}><dt style={{color:C.faint}}>{k}</dt>
           <dd style={{color:C.ink,fontWeight:500,fontFamily:k==="Asset tag"?mono:sans}}>{v}</dd></div>)}</dl></div>}
     {phase==="expired"&&<div className="flex flex-col items-center py-10 text-center" style={{animation:`fadeRise .3s ${EASE}`}}>
-      <div className="w-16 h-16 rounded-2xl flex items-center justify-center mb-4" style={{background:C.red50}}><Clock size={28} style={{color:C.red}}/></div>
+      <div className="w-16 h-16 rounded-xl flex items-center justify-center mb-4" style={{background:C.red50}}><Clock size={28} style={{color:C.red}}/></div>
       <p style={{fontSize:14.5,fontWeight:600,color:C.ink}}>The activation window closed</p>
       <p className="mt-1.5 max-w-xs" style={{fontSize:13,color:C.muted,lineHeight:1.6}}>Sessions must be confirmed within 60 seconds of the card being read. Tap again to restart.</p></div>}
   </Modal>;
@@ -1161,12 +1108,12 @@ function InspectionModal({open,equip,user,onClose,onSubmit}){
   return <Modal open={open} onClose={onClose} icon={ClipboardCheck} title="Daily inspection" subtitle={`${equip.name} · ${equip.tag}`} width="max-w-xl"
     footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button disabled={!complete} onClick={()=>onSubmit(equip,ans,comment)}>Submit inspection</Button></>}>
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3 p-3 rounded-xl" style={{background:C.canvas,border:`1px solid ${C.line}`}}>
+      <div className="flex items-center justify-between gap-3 p-3 rounded-lg" style={{background:C.canvas,border:`1px solid ${C.line}`}}>
         <div className="flex items-center gap-2.5"><Avatar name={user.name} size={30}/>
           <div><div style={{fontSize:12.5,fontWeight:600,color:C.ink}}>{user.name}</div><div style={{fontSize:11.5,color:C.muted}}>{fmtDate(todayStr())}</div></div></div>
         <div className="text-right"><div style={{fontFamily:mono,fontSize:13,fontWeight:700,color:complete?C.green:C.muted}}>{done}/3</div><div style={{fontSize:11,color:C.faint}}>answered</div></div>
       </div>
-      {qs.map((q,i)=><div key={i} className="p-4 rounded-xl" style={{border:`1px solid ${ans[i]===false?"#F5C6C0":C.line}`,background:ans[i]===false?C.red50:C.paper,transition:`all .25s ${EASE}`}}>
+      {qs.map((q,i)=><div key={i} className="p-4 rounded-lg" style={{border:`1px solid ${ans[i]===false?"#F5C6C0":C.line}`,background:ans[i]===false?C.red50:C.paper,transition:`all .25s ${EASE}`}}>
         <div className="flex gap-2.5 mb-3">
           <span className="shrink-0 w-6 h-6 rounded-md flex items-center justify-center"
             style={{fontFamily:mono,fontSize:11,fontWeight:700,background:ans[i]!==null?C.blue:C.sunken,color:ans[i]!==null?"#fff":C.muted,transition:`all .25s ${EASE}`}}>{i+1}</span>
@@ -1177,7 +1124,7 @@ function InspectionModal({open,equip,user,onClose,onSubmit}){
               style={{height:38,fontSize:13,background:on?(good?C.green50:C.red50):C.paper,color:on?(good?C.green:C.red):C.muted,border:`1.5px solid ${on?(good?C.green:C.red):C.line}`,transition:`all .2s ${EASE}`}}>
               {on?(good?<CheckCircle2 size={15}/>:<XCircle size={15}/>):<Circle size={15} style={{opacity:.4}}/>}{label}</button>; })}</div>
       </div>)}
-      {anyNo&&<div className="p-4 rounded-xl" style={{background:C.red50,border:`1px solid #F5C6C0`,animation:`fadeRise .3s ${EASE}`}}>
+      {anyNo&&<div className="p-4 rounded-lg" style={{background:C.red50,border:`1px solid #F5C6C0`,animation:`fadeRise .3s ${EASE}`}}>
         <div className="flex gap-2.5 mb-2.5"><AlertTriangle size={16} style={{color:C.red}} className="mt-0.5 shrink-0"/>
           <div><p style={{fontSize:13,fontWeight:700,color:"#8A1C13"}}>Describe the fault</p>
             <p className="mt-0.5" style={{fontSize:12.5,color:"#A3352B",lineHeight:1.5}}>A supervisor reviews this before raising a maintenance ticket.</p></div></div>
@@ -1194,7 +1141,7 @@ function TicketModal({open,equipment,user,onClose,onSubmit}){
   useEffect(()=>{ if(open) setF({equipId:equipment[0]?.id||"",problem:"",priority:"Medium",description:"",photos:[]}); },[open]);
   if(!open) return null;
   const valid=f.equipId&&f.problem.trim()&&f.description.trim();
-  return <Modal open={open} onClose={onClose} icon={Wrench} title="New maintenance ticket" subtitle="Routed to Biomedical Engineering" width="max-w-xl"
+  return <Modal open={open} onClose={onClose} icon={Wrench} title="New maintenance ticket" subtitle="Report a fault on a machine" width="max-w-xl"
     footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button icon={Send} disabled={!valid||busy} onClick={async()=>{setBusy(true);try{await onSubmit(f);}finally{setBusy(false);}}}>{busy?"Submitting…":"Submit ticket"}</Button></>}>
     <div className="space-y-4">
       <Field label="Equipment" required><select value={f.equipId} onChange={e=>setF({...f,equipId:e.target.value})} style={inputStyle}>
@@ -1208,7 +1155,7 @@ function TicketModal({open,equipment,user,onClose,onSubmit}){
         <textarea rows={4} value={f.description} onChange={e=>setF({...f,description:e.target.value})} placeholder="Describe the fault in detail" style={{...inputStyle,resize:"vertical"}}/></Field>
       <Field label="Photos" hint="Optional. Take a photo of the fault or the error screen (up to 6).">
         <PhotoPicker C={C} photos={f.photos} setPhotos={u=>setF(x=>({...x,photos:typeof u==="function"?u(x.photos):u}))}/></Field>
-      <div className="flex items-center justify-between p-3 rounded-xl" style={{background:C.canvas,border:`1px solid ${C.line}`}}>
+      <div className="flex items-center justify-between p-3 rounded-lg" style={{background:C.canvas,border:`1px solid ${C.line}`}}>
         <span style={{fontSize:12.5,color:C.faint}}>Raised by</span>
         <span className="flex items-center gap-2"><Avatar name={user.name} size={24}/>
           <span style={{fontSize:12.5,color:C.ink,fontWeight:500}}>{user.name} · {fmtShort(todayStr())}</span></span></div>
@@ -1231,7 +1178,7 @@ function EquipmentDrawer({equip,inspections,tickets,onClose,onStart,canStart}){
       <div className="sticky top-0 z-10 px-5 py-4" style={{background:DARK_MODE?"rgba(19,34,53,.92)":"rgba(255,255,255,.92)",backdropFilter:"blur(10px)",borderBottom:`1px solid ${C.line}`}}>
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0" style={{background:s.bg,border:`1px solid ${s.dot}22`}}>
+            <div className="w-11 h-11 rounded-lg flex items-center justify-center shrink-0" style={{background:s.bg,border:`1px solid ${s.dot}22`}}>
               {equip.kind==="Portable"?<PortableXray size={20} style={{color:s.fg}}/>:<XrayRoom size={20} style={{color:s.fg}}/>}</div>
             <div className="min-w-0">
               <h3 className="truncate" style={{fontSize:16,fontWeight:700,color:C.ink,letterSpacing:"-.015em"}}>{equip.name}</h3>
@@ -1243,8 +1190,8 @@ function EquipmentDrawer({equip,inspections,tickets,onClose,onStart,canStart}){
         {tab==="overview"&&<div className="space-y-5" style={{animation:`fadeRise .3s ${EASE}`}}>
           <div className="grid grid-cols-2 gap-3">
             {[["Exposures",equip.exposures||"—","this month"],["Uptime",equip.uptime?`${equip.uptime}%`:"—","last 30 days"]].map(([l,v,s2])=>
-              <div key={l} className="p-3.5 rounded-xl" style={{background:C.canvas,border:`1px solid ${C.line}`}}>
-                <div style={{fontSize:10.5,fontWeight:700,color:C.faint,letterSpacing:".06em",textTransform:"uppercase"}}>{l}</div>
+              <div key={l} className="p-3.5 rounded-lg" style={{background:C.canvas,border:`1px solid ${C.line}`}}>
+                <div style={{fontSize:12,fontWeight:600,color:C.faint}}>{l}</div>
                 <div className="mt-1.5" style={{fontFamily:mono,fontSize:20,fontWeight:700,color:C.ink}}>{v}</div>
                 <div style={{fontSize:11,color:C.faint}}>{s2}</div></div>)}</div>
           {equip.battery!==null&&<div>
@@ -1252,7 +1199,7 @@ function EquipmentDrawer({equip,inspections,tickets,onClose,onStart,canStart}){
               <span className="flex items-center gap-1.5" style={{fontSize:12.5,color:C.muted,fontWeight:500}}><Battery size={14}/> Detector charge</span>
               <span style={{fontFamily:mono,fontSize:13,fontWeight:700,color:equip.battery<25?C.red:C.ink}}>{equip.battery}%</span></div>
             <Progress value={equip.battery} tone={equip.battery<25?C.red:equip.battery<50?C.amber:C.green} height={6}/></div>}
-          <div><div className="mb-2.5" style={{fontSize:10.5,fontWeight:700,color:C.muted,letterSpacing:".07em",textTransform:"uppercase"}}>Asset record</div>
+          <div><div className="mb-2.5" style={{fontSize:12,fontWeight:600,color:C.muted}}>Asset record</div>
             <dl className="space-y-2.5">{[["Model",equip.model],["Serial",equip.serial],["Location",equip.dept],
               ["Operator",equip.user||"Unassigned"],["Last inspection",fmtDate(equip.lastInspection)],
               ["Next PPM",fmtDate(equip.nextPPM)],["Next QC",fmtDate(equip.nextQC)]].map(([k,v])=>
@@ -1264,7 +1211,7 @@ function EquipmentDrawer({equip,inspections,tickets,onClose,onStart,canStart}){
         {tab==="checks"&&<div style={{animation:`fadeRise .3s ${EASE}`}}>
           {history.length===0?<Empty icon={History} title="No inspections yet" body="This asset has not been checked in the current record window."/>
           :<div className="space-y-2.5">{history.slice().reverse().map(h=>{ const pass=h.answers.every(Boolean);
-            return <div key={h.id} className="p-3.5 rounded-xl" style={{background:pass?C.canvas:C.red50,border:`1px solid ${pass?C.line:"#F5C6C0"}`}}>
+            return <div key={h.id} className="p-3.5 rounded-lg" style={{background:pass?C.canvas:C.red50,border:`1px solid ${pass?C.line:"#F5C6C0"}`}}>
               <div className="flex justify-between items-center mb-1.5"><span style={{fontSize:13,fontWeight:600,color:C.ink}}>{fmtDate(h.date)}</span>
                 <span className="inline-flex items-center gap-1" style={{fontSize:11.5,fontWeight:700,color:pass?C.green:C.red}}>{pass?<CheckCircle2 size={12}/>:<XCircle size={12}/>}{pass?"Passed":"Fault"}</span></div>
               <p className="mb-1.5" style={{fontSize:11.5,color:C.faint}}>{h.by}</p>
@@ -1274,7 +1221,7 @@ function EquipmentDrawer({equip,inspections,tickets,onClose,onStart,canStart}){
         </div>}
         {tab==="tickets"&&<div style={{animation:`fadeRise .3s ${EASE}`}}>
           {eqTickets.length===0?<Empty icon={Wrench} title="No tickets raised" body="This asset has no maintenance history in the current period."/>
-          :<div className="space-y-2.5">{eqTickets.map(t=><div key={t.id} className="p-3.5 rounded-xl" style={{border:`1px solid ${C.line}`}}>
+          :<div className="space-y-2.5">{eqTickets.map(t=><div key={t.id} className="p-3.5 rounded-lg" style={{border:`1px solid ${C.line}`}}>
             <div className="flex items-center gap-2 mb-1.5"><Tag tone="blue">{t.id}</Tag><Priority value={t.priority}/></div>
             <p style={{fontSize:13.5,fontWeight:600,color:C.ink}}>{t.problem}</p>
             <p className="mt-1" style={{fontSize:12,color:C.muted}}>{t.status} · {fmtDate(t.date)}</p></div>)}</div>}
@@ -1289,7 +1236,7 @@ function Toasts({items,onDismiss}){
   const tones={success:[C.green,CheckCircle2],error:[C.red,XCircle],info:[C.blue,Info]};
   return <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2">
     {items.map(t=>{ const [col,Icon]=tones[t.tone]||tones.info;
-      return <div key={t.id} className="flex items-center gap-2.5 pl-3.5 pr-2.5 py-2.5 rounded-xl"
+      return <div key={t.id} className="flex items-center gap-2.5 pl-3.5 pr-2.5 py-2.5 rounded-lg"
         style={{background:C.tip,boxShadow:E.e4,animation:`toastIn .34s ${EASE}`,minWidth:260}}>
         <Icon size={17} style={{color:col}} className="shrink-0"/>
         <span className="flex-1" style={{fontSize:13,color:"#fff",fontWeight:500}}>{t.msg}</span>
@@ -1453,7 +1400,7 @@ export default function App(){
           {page==="inspection"&&<InspectionPage equipment={equipment} inspections={inspections} user={user} onInspect={canInspect(user)?setInspectFor:null} loading={loading}/>}
           {page==="distribution"&&<Distribution C={C} equipment={equipment} canEdit={canManageUsers(user)} onMoved={(id,loc)=>setEquipment(l=>l.map(e=>e.id===id?{...e,dept:loc}:e))}/>}
           {page==="tickets"&&<TicketsPage tickets={tickets} equipment={equipment} user={user} onCreate={()=>setTicketOpen(true)} onComment={addComment} onPhoto={(id,pid)=>setTickets(l=>l.map(t=>t.id===id?{...t,photos:[...(t.photos||[]),pid]}:t))} loading={loading}/>}
-          {page==="reports"&&<ReportsPage equipment={equipment} tickets={tickets} user={user} loading={loading}/>}
+          {page==="reports"&&<ReportsPage equipment={equipment} tickets={tickets} inspections={inspections} user={user} loading={loading}/>}
           {page==="leaves"&&<Leaves user={user}/>}
           {page==="users"&&canManageUsers(user)&&<UsersPage users={users} current={user} loading={loading} onAdd={()=>setAddUserOpen(true)} onUpdated={u=>setUsers(rows=>rows.map(r=>r.id===u.id?u:r))}/>}
           {page==="settings"&&<SettingsPage user={user}/>}
