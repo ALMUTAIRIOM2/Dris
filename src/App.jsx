@@ -24,7 +24,7 @@ function exportEquipmentCsv(rows,filename){
   const head=["Tag","Name","Type","Model","Serial","Status","Current user","Department","Last inspection","Next PPM","Next QC","Battery %"];
   const data=[head,...rows.map(e=>[e.tag,e.name,e.kind,e.model,e.serial,e.status,e.user,e.dept,e.lastInspection,e.nextPPM,e.nextQC,e.battery])];
   const url=URL.createObjectURL(new Blob(["\uFEFF"+data.map(r=>r.map(cell).join(",")).join("\r\n")],{type:"text/csv;charset=utf-8"}));
-  const a=document.createElement("a"); a.href=url; a.download=`${filename}-${todayStr()}.csv`; a.click(); URL.revokeObjectURL(url);
+  const a=document.createElement("a"); a.href=url; a.download=`${filename}-${todayStr()}.csv`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),60000);
 }
 
 /* Fixed X-ray room icon (ceiling-mounted tube over patient table) */

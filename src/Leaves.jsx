@@ -51,7 +51,7 @@ function exportRequests(rows) {
   const data = [['Employee', 'Department', 'Leave type', 'Start date', 'End date', 'Calendar days', 'Status'],
     ...rows.map(row => [row.name, row.department, row.type, row.start_date, row.end_date, row.days, row.status])];
   const url = URL.createObjectURL(new Blob(['\uFEFF' + data.map(row => row.map(cell).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
-  const link = document.createElement('a'); link.href = url; link.download = 'leave-requests.csv'; link.click(); URL.revokeObjectURL(url);
+  const link = document.createElement('a'); link.href = url; link.download = 'leave-requests.csv'; document.body.appendChild(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 
 export default function Leaves({ user }) {
