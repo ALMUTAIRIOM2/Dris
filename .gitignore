@@ -19,3 +19,7 @@ npm-debug.log*
 .idea/
 .vscode/
 *.swp
+
+# Test output
+test-results/
+playwright-report/
