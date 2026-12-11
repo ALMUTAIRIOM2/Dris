@@ -16,6 +16,7 @@ import {
 import { api, getToken, setToken, clearToken } from "./api.js";
 import Leaves, { LeaveCountdown } from "./Leaves.jsx";
 import AddUser from "./AddUser.jsx";
+import ChangePassword from "./ChangePassword.jsx";
 
 /* ═══ TOKENS ═══ */
 const C = {
@@ -394,7 +395,7 @@ function Sidebar({page,setPage,user,open,setOpen,counts,collapsed,setCollapsed})
   </>;
 }
 function Topbar({user,setUser,session,equipment,onEndSession,onMenu,page,onSearch,onLogout}){
-  const [menu,setMenu]=useState(false); const nav=NAV.find(n=>n.key===page);
+  const [menu,setMenu]=useState(false); const [pwOpen,setPwOpen]=useState(false); const [pwDone,setPwDone]=useState(false); const nav=NAV.find(n=>n.key===page);
   return <header className="sticky top-0 z-20 flex items-center gap-2 px-3 lg:px-5 shrink-0"
     style={{height:61,background:"rgba(255,255,255,.86)",backdropFilter:"blur(12px)",borderBottom:`1px solid ${C.line}`}}>
     <button className="lg:hidden p-2 rounded-lg" onClick={onMenu} style={{color:C.ink}}><Menu size={19}/></button>
@@ -425,9 +426,13 @@ function Topbar({user,setUser,session,equipment,onEndSession,onMenu,page,onSearc
               <div style={{fontSize:13.5,fontWeight:700,color:C.ink}}>{user.name}</div>
               <div style={{fontSize:12,color:C.muted}}>{user.department}</div>
               <div style={{fontSize:11,fontFamily:mono,color:C.faint,marginTop:1}}>Badge {user.badge}</div></div></div>
+          <button onClick={()=>{setMenu(false);setPwDone(false);setPwOpen(true);}} className="w-full flex items-center gap-2.5 px-4 py-3" style={{color:C.ink,fontSize:13,fontWeight:600,borderBottom:`1px solid ${C.line}`}}>
+            <SettingsIcon size={15}/> Change password</button>
           <button onClick={onLogout} className="w-full flex items-center gap-2.5 px-4 py-3" style={{color:C.red,fontSize:13,fontWeight:600}}>
             <LogOut size={15}/> Sign out</button>
         </div></>}
+      {pwOpen&&<ChangePassword onClose={()=>setPwOpen(false)} onDone={()=>{setPwOpen(false);setPwDone(true);}}/>}
+      {pwDone&&<div role="status" className="absolute right-0 mt-2 px-4 py-2 rounded-lg z-40" style={{background:C.paper,border:`1px solid ${C.line}`,fontSize:12.5,color:C.green,fontWeight:600,whiteSpace:"nowrap"}} onClick={()=>setPwDone(false)}>Password changed successfully.</div>}
     </div>
   </header>;
 }
