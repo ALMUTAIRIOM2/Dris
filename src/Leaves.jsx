@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Calendar, Plus, RefreshCw, ChevronLeft, ChevronRight, Check, X, Download, Clock } from 'lucide-react';
 import { api } from './api.js';
 import { LEAVE_TYPES, LEAVE_SLOTS, isReviewer, canReview, canSubmitLeave, hasLeaveAccess, calendarDays, validateLeave } from '../shared/leave.js';
+import LeaveSwaps, { halfName } from './LeaveSwaps.jsx';
 import './leaves.css';
 
 const dateLabel = value => new Date(`${value}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
@@ -69,6 +70,7 @@ function LeavesModule({ user }) {
   const [selectedDay, setSelectedDay] = useState(() => riyadhDate());
   const [dialog, setDialog] = useState(null), [form, setForm] = useState(blankRequest), [note, setNote] = useState('');
   const [saving, setSaving] = useState(false), [formError, setFormError] = useState(''), [booked, setBooked] = useState([]);
+  const [swapFor, setSwapFor] = useState(null), [swapVersion, setSwapVersion] = useState(0);
   const loadVersion = useRef(0);
   const load = useCallback(async () => {
     const version = ++loadVersion.current;
@@ -80,7 +82,7 @@ function LeavesModule({ user }) {
         if (version === loadVersion.current) setEntries(result.entries);
       } else {
         const result = await api.leaves();
-        if (version === loadVersion.current) setRequests(result.requests);
+        if (version === loadVersion.current) { setRequests(result.requests); setSwapVersion(v => v + 1); }
       }
     } catch (err) { if (version === loadVersion.current) setError(err.message); }
     finally { if (version === loadVersion.current) setLoading(false); }
@@ -137,13 +139,13 @@ function LeavesModule({ user }) {
         {loading ? <div className="lv-empty" role="status">Loading requests…</div> : error ? <div className="lv-empty">Requests could not be loaded.</div> : !shown.length ? <div className="lv-empty"><Calendar size={32}/><h2>{tab === 'mine' ? 'No leave requests' : 'No requests to review'}</h2><p>{tab === 'mine' ? 'Your submitted leave requests will appear here.' : 'Employee requests will appear here when they are submitted.'}</p></div> :
           <table className="lv-table"><thead><tr>{['Employee', 'Leave', 'Dates', 'Days', 'Status', 'Review', ''].map((label, index) => <th key={index}>{label}</th>)}</tr></thead><tbody>{shown.map(row => <tr key={row.id}>
             <td><strong>{row.name}</strong><small>{row.department || 'No department'}</small></td>
-            <td>{row.type}{row.slot_no && <small className="lv-slot-line"><SlotBadge type={row.type} n={row.slot_no}/> Slot</small>}{row.reason && <details><summary>Employee notes</summary><p className="lv-note">{row.reason}</p></details>}</td>
+            <td>{row.type}{row.slot_no && <small className="lv-slot-line"><SlotBadge type={row.type} n={row.slot_no}/> Slot{row.half ? ` · ${halfName(row.half)}` : ''}</small>}{row.reason && <details><summary>Employee notes</summary><p className="lv-note">{row.reason}</p></details>}</td>
             <td className="lv-nowrap">{dateLabel(row.start_date)}<small>to {dateLabel(row.end_date)}</small></td>
             <td>{row.days}<small>calendar</small></td><td><span className={`lv-badge ${row.status.toLowerCase()}`}>{row.status}</span></td>
             <td>{row.reviewer_name || '—'}{row.review_note && <p className="lv-note">{row.review_note}</p>}</td>
-            <td>{row.status === 'Pending' && <div className="lv-actions">{row.user_id === user.id ? <button className="lv-button" onClick={() => open('cancel', row)}>Cancel request</button> : canReview(user, row) && <><button className="lv-button" onClick={() => open('approve', row)}><Check size={14}/> Approve</button><button className="lv-button danger" onClick={() => open('reject', row)}>Reject</button></>}</div>}</td>
+            <td>{row.status === 'Approved' && tab === 'mine' && row.type === 'Long Vacation' && !row.half && row.slot_no && <button className="lv-button" onClick={() => setSwapFor(row)}>Swap 2 weeks</button>}{row.status === 'Pending' && <div className="lv-actions">{row.user_id === user.id ? <button className="lv-button" onClick={() => open('cancel', row)}>Cancel request</button> : canReview(user, row) && <><button className="lv-button" onClick={() => open('approve', row)}><Check size={14}/> Approve</button><button className="lv-button danger" onClick={() => open('reject', row)}>Reject</button></>}</div>}</td>
           </tr>)}</tbody></table>}
-      </div><p className="lv-hint">Days include both dates and weekends. These are calendar days, not a leave-balance calculation. Only pending requests can be cancelled here.</p>
+      </div><LeaveSwaps user={user} swapFor={swapFor} onCloseSwap={() => setSwapFor(null)} onChanged={load} version={swapVersion}/><p className="lv-hint">Days include both dates and weekends. These are calendar days, not a leave-balance calculation. Only pending requests can be cancelled here.</p>
     </>}
     {tab === 'calendar' && <>
       <div className="lv-toolbar"><button className="lv-button" aria-label="Previous month" disabled={month <= '2000-01'} onClick={() => moveMonth(-1)}><ChevronLeft size={16}/></button><h2>{new Date(`${from}T12:00:00Z`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })}</h2><button className="lv-button" aria-label="Next month" disabled={month >= '2100-12'} onClick={() => moveMonth(1)}><ChevronRight size={16}/></button><button className="lv-button" onClick={() => { setMonth(riyadhDate().slice(0, 7)); setSelectedDay(riyadhDate()); }}>Today</button><button className="lv-button" disabled={loading} onClick={load}><RefreshCw size={15}/> Refresh</button></div>

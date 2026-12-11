@@ -9,15 +9,21 @@ const recent = iso => iso && Date.now() - Date.parse(iso) < 7 * 86400000;
 
 // Bell in the top bar: live items built from leave requests, equipment and tickets.
 export default function Notifications({ user, equipment = [], tickets = [], onGo, colors }) {
-  const [open, setOpen] = useState(false), [leaves, setLeaves] = useState([]);
+  const [open, setOpen] = useState(false), [leaves, setLeaves] = useState([]), [swaps, setSwaps] = useState([]);
   useEffect(() => {
     if (!hasLeaveAccess(user)) return;
     let alive = true;
-    const load = () => api.leaves().then(r => { if (alive) setLeaves(r.requests || []); }).catch(() => {});
+    const load = () => { api.leaves().then(r => { if (alive) setLeaves(r.requests || []); }).catch(() => {}); api.leaveSwaps().then(r => { if (alive) setSwaps(r.swaps || []); }).catch(() => {}); };
     load(); const t = setInterval(load, 60000);
     return () => { alive = false; clearInterval(t); };
   }, [user?.id]);
   const items = [];
+  swaps.filter(s => s.status === 'Pending Partner' && s.partner_id === user.id).forEach(s =>
+    items.push({ icon: Calendar, text: `${s.requester_name} asked to swap 2 weeks of Long Vacation with you`, page: 'leaves' }));
+  const swapN = isReviewer(user) ? swaps.filter(s => s.status === 'Pending Supervisor' && ![s.requester_id, s.partner_id].includes(user.id)).length : 0;
+  if (swapN) items.push({ icon: Calendar, text: `${swapN} vacation ${swapN === 1 ? 'swap is' : 'swaps are'} waiting for your approval`, page: 'leaves' });
+  swaps.filter(s => [s.requester_id, s.partner_id].includes(user.id) && ['Approved', 'Rejected', 'Declined'].includes(s.status) && recent(s.updated_at)).forEach(s =>
+    items.push({ icon: Calendar, text: `Vacation swap with ${s.requester_id === user.id ? s.partner_name : s.requester_name} was ${s.status.toLowerCase()}`, page: 'leaves', tone: s.status === 'Approved' ? 'ok' : 'bad' }));
   if (isReviewer(user)) {
     const n = leaves.filter(l => l.status === 'Pending' && l.user_id !== user.id).length;
     if (n) items.push({ icon: Calendar, text: `${n} leave ${n === 1 ? 'request is' : 'requests are'} waiting for your approval`, page: 'leaves' });

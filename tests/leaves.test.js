@@ -165,3 +165,25 @@ test('user admins can edit, reset and deactivate others, but not their own role 
   const [row] = (await db.query('SELECT password_hash FROM users WHERE id=$1', [peer.id])).rows;
   assert.equal(await bcrypt.compare('dris2026', row.password_hash), true);
 });
+
+test('long vacation two-week swap: partner accepts, supervisor approves, both halves move', async () => {
+  const a = (await submit(staff, { slot: 1 })).body.request.id, b = (await submit(peer, { slot: 5 })).body.request.id;
+  assert.equal((await decide(supervisor, a, 'approve')).status, 200); assert.equal((await decide(supervisor, b, 'approve')).status, 200);
+  const partners = await invoke(leaves, staff, 'GET', undefined, '/api/leaves?view=partners');
+  assert.deepEqual(partners.body.partners.map(p => p.id), [b]);
+  const swap = { myRequestId: a, partnerRequestId: b, giveHalf: 2, takeHalf: 1 };
+  assert.equal((await invoke(leaves, peer, 'POST', { swap: { ...swap, myRequestId: b, partnerRequestId: b } })).status, 409);
+  const id = (await invoke(leaves, staff, 'POST', { swap })).body.swap.id;
+  assert.equal((await invoke(leaves, staff, 'POST', { swap })).status, 409);
+  assert.equal((await invoke(leaves, supervisor, 'PATCH', { swapId: id, action: 'approve' })).status, 409);
+  assert.equal((await invoke(leaves, staff, 'PATCH', { swapId: id, action: 'accept' })).status, 409);
+  assert.equal((await invoke(leaves, peer, 'PATCH', { swapId: id, action: 'accept' })).status, 200);
+  assert.equal((await invoke(leaves, manager, 'PATCH', { swapId: id, action: 'approve' })).status, 403);
+  assert.equal((await invoke(leaves, supervisor, 'PATCH', { swapId: id, action: 'approve' })).status, 200);
+  const rows = (await db.query("SELECT user_id, slot_no, half, start_date::text s, end_date::text e FROM department_leave_requests WHERE status = 'Approved' ORDER BY user_id = $1 DESC, start_date", [staff.id])).rows;
+  assert.deepEqual(rows.map(r => [r.user_id === staff.id, r.slot_no, r.half, r.s, r.e]), [
+    [true, 1, 1, '2027-01-17', '2027-01-30'], [true, 5, 1, '2027-03-14', '2027-03-27'],
+    [false, 1, 2, '2027-01-31', '2027-02-13'], [false, 5, 2, '2027-03-28', '2027-04-10']]);
+  assert.equal((await invoke(leaves, staff, 'GET', undefined, '/api/leaves?view=swaps')).body.swaps[0].status, 'Approved');
+  assert.equal((await submit(otherStaff, { slot: 1 })).status, 409);
+});

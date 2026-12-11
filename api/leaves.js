@@ -17,6 +17,27 @@ export function createLeaveHandler(db) {
           const booked = await db`SELECT type, slot_no FROM department_leave_requests WHERE status = 'Approved' AND slot_no IS NOT NULL`;
           return ok(res, { booked });
         }
+        if (url.searchParams.get('view') === 'swaps') {
+          const swaps = await db`
+            SELECT s.id, s.status, s.give_half, s.take_half, s.review_note, s.created_at, s.updated_at, s.requester_id, s.partner_id,
+              ru.name AS requester_name, pu.name AS partner_name,
+              rr.slot_no AS requester_slot, rr.start_date::text AS requester_start, pr.slot_no AS partner_slot, pr.start_date::text AS partner_start
+            FROM leave_swaps s JOIN users ru ON ru.id = s.requester_id JOIN users pu ON pu.id = s.partner_id
+              JOIN department_leave_requests rr ON rr.id = s.requester_request_id JOIN department_leave_requests pr ON pr.id = s.partner_request_id
+            WHERE ${global} OR s.requester_id = ${user.id} OR s.partner_id = ${user.id}
+            ORDER BY s.created_at DESC`;
+          return ok(res, { swaps });
+        }
+        if (url.searchParams.get('view') === 'partners') {
+          // Other employees' full, approved Long Vacations that can be swapped (names and dates only).
+          const partners = await db`
+            SELECT l.id, u.name, l.slot_no, l.start_date::text, l.end_date::text
+            FROM department_leave_requests l JOIN users u ON u.id = l.user_id
+            WHERE l.type = 'Long Vacation' AND l.status = 'Approved' AND l.half IS NULL AND l.user_id <> ${user.id} AND u.status = 'Active'
+              AND NOT EXISTS (SELECT 1 FROM leave_swaps s WHERE s.status IN ('Pending Partner','Pending Supervisor') AND l.id IN (s.requester_request_id, s.partner_request_id))
+            ORDER BY l.start_date`;
+          return ok(res, { partners });
+        }
         if (url.searchParams.get('view') === 'calendar') {
           const from = url.searchParams.get('from'), to = url.searchParams.get('to');
           if (!validDate(from) || !validDate(to) || to < from || (Date.parse(to) - Date.parse(from)) / 86400000 > 366)
@@ -31,7 +52,7 @@ export function createLeaveHandler(db) {
           return ok(res, { entries });
         }
         const requests = await db`
-          SELECT l.id, l.user_id, u.name, u.department, l.type, l.slot_no, l.start_date::text, l.end_date::text,
+          SELECT l.id, l.user_id, u.name, u.department, l.type, l.slot_no, l.half, l.start_date::text, l.end_date::text,
             (l.end_date - l.start_date + 1) AS days, l.reason, l.status, l.review_note,
             l.created_at, l.reviewed_at, l.cancelled_at, r.name AS reviewer_name
           FROM department_leave_requests l JOIN users u ON u.id = l.user_id LEFT JOIN users r ON r.id = l.reviewer_id
@@ -42,6 +63,22 @@ export function createLeaveHandler(db) {
       if (req.method === 'POST') {
         if (!canSubmitLeave(user)) return forbidden(res, 'Only staff can submit leave requests.');
         const input = await readBody(req);
+        if (input && input.swap) {
+          const { myRequestId, partnerRequestId, giveHalf, takeHalf } = input.swap;
+          if (!isUuid(myRequestId) || !isUuid(partnerRequestId) || ![1, 2].includes(giveHalf) || ![1, 2].includes(takeHalf))
+            return badRequest(res, 'Select your two weeks, a colleague and their two weeks.');
+          const rows = await db`
+            SELECT l.id, l.user_id FROM department_leave_requests l JOIN users u ON u.id = l.user_id
+            WHERE l.id IN (${myRequestId}, ${partnerRequestId}) AND l.type = 'Long Vacation' AND l.status = 'Approved' AND l.half IS NULL AND u.status = 'Active'
+              AND NOT EXISTS (SELECT 1 FROM leave_swaps s WHERE s.status IN ('Pending Partner','Pending Supervisor') AND l.id IN (s.requester_request_id, s.partner_request_id))`;
+          const mine = rows.find(x => x.id === myRequestId && x.user_id === user.id);
+          const theirs = rows.find(x => x.id === partnerRequestId && x.user_id !== user.id);
+          if (!mine || !theirs) return json(res, 409, { error: 'Both Long Vacations must be approved, full and not already in a swap.' });
+          const [swap] = await db`
+            INSERT INTO leave_swaps (requester_id, partner_id, requester_request_id, partner_request_id, give_half, take_half)
+            VALUES (${user.id}, ${theirs.user_id}, ${myRequestId}, ${partnerRequestId}, ${giveHalf}, ${takeHalf}) RETURNING id, status`;
+          return created(res, { swap });
+        }
         if (input && input.reason == null) input.reason = '';
         const error = validateLeave(input);
         if (error) return badRequest(res, error);
@@ -56,6 +93,50 @@ export function createLeaveHandler(db) {
       }
       if (req.method === 'PATCH') {
         const input = await readBody(req);
+        if (input && input.swapId !== undefined) {
+          if (!isUuid(input.swapId)) return badRequest(res, 'Invalid swap.');
+          const action = input.action, note = typeof input.note === 'string' ? input.note.trim().slice(0, 2000) : '';
+          let rows;
+          if (action === 'accept' || action === 'decline') {
+            rows = await db`UPDATE leave_swaps SET status = ${action === 'accept' ? 'Pending Supervisor' : 'Declined'}, updated_at = now()
+              WHERE id = ${input.swapId} AND partner_id = ${user.id} AND status = 'Pending Partner' RETURNING id, status`;
+          } else if (action === 'cancel') {
+            rows = await db`UPDATE leave_swaps SET status = 'Cancelled', updated_at = now()
+              WHERE id = ${input.swapId} AND requester_id = ${user.id} AND status IN ('Pending Partner','Pending Supervisor') RETURNING id, status`;
+          } else if (action === 'reject') {
+            if (!isReviewer(user)) return forbidden(res);
+            rows = await db`UPDATE leave_swaps SET status = 'Rejected', reviewer_id = ${user.id}, review_note = ${note}, updated_at = now()
+              WHERE id = ${input.swapId} AND status = 'Pending Supervisor' AND ${user.id} NOT IN (requester_id, partner_id) RETURNING id, status`;
+          } else if (action === 'approve') {
+            if (!isReviewer(user)) return forbidden(res);
+            // One atomic statement: approve the swap, split both Long Vacations into halves and give each person the other's half.
+            const [result] = await db`
+              WITH sw AS (
+                UPDATE leave_swaps s SET status = 'Approved', reviewer_id = ${user.id}, review_note = ${note}, updated_at = now()
+                WHERE s.id = ${input.swapId} AND s.status = 'Pending Supervisor' AND ${user.id} NOT IN (s.requester_id, s.partner_id)
+                  AND EXISTS (SELECT 1 FROM department_leave_requests a WHERE a.id = s.requester_request_id AND a.user_id = s.requester_id AND a.status = 'Approved' AND a.half IS NULL)
+                  AND EXISTS (SELECT 1 FROM department_leave_requests b WHERE b.id = s.partner_request_id AND b.user_id = s.partner_id AND b.status = 'Approved' AND b.half IS NULL)
+                RETURNING s.*),
+              a AS (SELECT l.* FROM department_leave_requests l JOIN sw ON l.id = sw.requester_request_id),
+              b AS (SELECT l.* FROM department_leave_requests l JOIN sw ON l.id = sw.partner_request_id),
+              ua AS (UPDATE department_leave_requests l SET half = 3 - sw.give_half,
+                  start_date = a.start_date + (CASE WHEN sw.give_half = 1 THEN 14 ELSE 0 END), end_date = a.start_date + (CASE WHEN sw.give_half = 1 THEN 27 ELSE 13 END)
+                FROM sw, a WHERE l.id = a.id RETURNING l.id),
+              ub AS (UPDATE department_leave_requests l SET half = 3 - sw.take_half,
+                  start_date = b.start_date + (CASE WHEN sw.take_half = 1 THEN 14 ELSE 0 END), end_date = b.start_date + (CASE WHEN sw.take_half = 1 THEN 27 ELSE 13 END)
+                FROM sw, b WHERE l.id = b.id RETURNING l.id),
+              ia AS (INSERT INTO department_leave_requests (user_id, type, slot_no, half, start_date, end_date, reason, status, reviewer_id, reviewed_at)
+                SELECT a.user_id, 'Long Vacation', b.slot_no, sw.take_half, b.start_date + (sw.take_half - 1) * 14, b.start_date + (sw.take_half - 1) * 14 + 13,
+                  'Swap with ' || (SELECT name FROM users WHERE id = b.user_id), 'Approved', ${user.id}, now() FROM sw, a, b RETURNING id),
+              ib AS (INSERT INTO department_leave_requests (user_id, type, slot_no, half, start_date, end_date, reason, status, reviewer_id, reviewed_at)
+                SELECT b.user_id, 'Long Vacation', a.slot_no, sw.give_half, a.start_date + (sw.give_half - 1) * 14, a.start_date + (sw.give_half - 1) * 14 + 13,
+                  'Swap with ' || (SELECT name FROM users WHERE id = a.user_id), 'Approved', ${user.id}, now() FROM sw, a, b RETURNING id)
+              SELECT (SELECT count(*) FROM sw)::int AS approved, (SELECT count(*) FROM ua)::int + (SELECT count(*) FROM ub)::int + (SELECT count(*) FROM ia)::int + (SELECT count(*) FROM ib)::int AS changed`;
+            rows = result.approved === 1 && result.changed === 4 ? [{ id: input.swapId, status: 'Approved' }] : [];
+          } else return badRequest(res, 'Invalid action.');
+          if (!rows.length) return json(res, 409, { error: 'This swap is no longer pending, the vacations changed, or it is outside your permissions. Refresh the list.' });
+          return ok(res, { swap: rows[0] });
+        }
         if (!isUuid(input.id)) return badRequest(res, 'Invalid request ID.');
         if (!['approve', 'reject', 'cancel'].includes(input.action)) return badRequest(res, 'Invalid action.');
         if (typeof input.note !== 'string' || input.note.length > 2000) return badRequest(res, 'Review notes must be at most 2,000 characters.');
@@ -80,7 +161,8 @@ export function createLeaveHandler(db) {
       res.setHeader('Allow', 'GET, POST, PATCH');
       return json(res, 405, { error: 'Method not allowed' });
     } catch (error) {
-      if (error.code === '23505') return json(res, 409, { error: 'This slot is already booked.' });
+      if (error.code === '23505' || error.constraint === 'leave_slot_one_approved') return json(res, 409, { error: 'This slot is already booked.' });
+      if (error.constraint === 'leave_swaps_one_open' || error.constraint === 'leave_swaps_one_open_partner') return json(res, 409, { error: 'One of these vacations already has a pending swap.' });
       if (error.code === '23P01') return json(res, 409, { error: 'You already have a pending or approved request overlapping these dates.' });
       return serverError(res, error);
     }
