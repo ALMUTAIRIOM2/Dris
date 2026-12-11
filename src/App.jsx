@@ -7,7 +7,7 @@ import {
   Send, Menu, FileText, Filter, Building2, Lock, Command, ChevronsUpDown,
   ChevronUp, ChevronDown, ArrowUpRight, ArrowDownRight, MoreVertical,
   Download, History, MapPin, Timer, Battery, LayoutGrid, List, Check,
-  Circle, Info, RefreshCw, CornerDownLeft,
+  Circle, Info, RefreshCw, CornerDownLeft, Sun, Moon,
 } from "lucide-react";
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
@@ -45,8 +45,20 @@ function PortableXray({size=24,color="currentColor",strokeWidth=1.8,...rest}){
 }
 
 /* ═══ TOKENS ═══ */
-const C = {
-  paper:"#FFFFFF", canvas:"#F4F7FB", sunken:"#EDF2F8", line:"#E2E9F2", lineStrong:"#CEDAE8",
+const THEME_KEY = "dris_theme";
+const DARK_MODE = (() => { try { const t = localStorage.getItem(THEME_KEY); return t ? t === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches; } catch { return false; } })();
+if (typeof document !== "undefined") document.documentElement.classList.toggle("dark", DARK_MODE);
+const toggleTheme = () => { try { localStorage.setItem(THEME_KEY, DARK_MODE ? "light" : "dark"); } catch {} window.location.reload(); };
+const DARK = {
+  paper:"#132235", canvas:"#0B1726", sunken:"#1A2C42", line:"#223650", lineStrong:"#2E4662",
+  ink:"#E6EDF5", ink2:"#B8C7D7", muted:"#8DA0B5", faint:"#62788F",
+  rail:"#06182B", railTop:"#0A2440", tip:"#26384D",
+  blue:"#3D8FE6", blueDeep:"#2F7BD0", blue50:"#12304F", blue100:"#183C62",
+  green:"#3CC17E", green50:"#0F3324", amber:"#F0A040", amber50:"#3A2810",
+  red:"#F0685C", red50:"#3D1714", grey:"#94A6B8", grey50:"#1E2D3E",
+};
+const C = DARK_MODE ? DARK : {
+  tip:"#0D1F33", paper:"#FFFFFF", canvas:"#F4F7FB", sunken:"#EDF2F8", line:"#E2E9F2", lineStrong:"#CEDAE8",
   ink:"#0D1F33", ink2:"#35506B", muted:"#64798F", faint:"#8FA2B5",
   rail:"#072F55", railTop:"#0A3D6B",
   blue:"#0A66C2", blueDeep:"#0857A6", blue50:"#EBF3FC", blue100:"#D4E6F9",
@@ -141,7 +153,7 @@ function Tip({label,children,side="top"}){
   return <span className="relative inline-flex" onMouseEnter={()=>setOn(true)} onMouseLeave={()=>setOn(false)}>
     {children}
     {on&&<span className={`absolute z-50 px-2 py-1 rounded whitespace-nowrap pointer-events-none ${pos}`}
-      style={{background:C.ink,color:"#fff",fontSize:11.5,fontWeight:500,boxShadow:E.e3,animation:`fadeIn .14s ${EASE}`}}>{label}</span>}
+      style={{background:C.tip,color:"#fff",fontSize:11.5,fontWeight:500,boxShadow:E.e3,animation:`fadeIn .14s ${EASE}`}}>{label}</span>}
   </span>;
 }
 const inputStyle={fontFamily:sans,background:C.paper,border:`1px solid ${C.line}`,color:C.ink,borderRadius:8,
@@ -270,7 +282,7 @@ function DataTable({columns,rows,empty,dense,onRowClick}){
 }
 function ChartTip({active,payload,label,unit="",name}){
   if(!active||!payload?.length) return null;
-  return <div className="px-3 py-2 rounded-lg" style={{background:C.ink,boxShadow:E.e3,minWidth:110}}>
+  return <div className="px-3 py-2 rounded-lg" style={{background:C.tip,boxShadow:E.e3,minWidth:110}}>
     <div style={{fontSize:11,color:"rgba(255,255,255,.6)",fontFamily:mono}}>{label}</div>
     <div className="mt-0.5 flex items-baseline gap-1">
       <span style={{fontSize:17,fontWeight:700,color:"#fff",fontFamily:mono}}>{payload[0].value}</span>
@@ -427,7 +439,7 @@ function Sidebar({page,setPage,user,open,setOpen,counts,collapsed,setCollapsed})
 function Topbar({user,setUser,session,equipment,tickets,setPage,onEndSession,onMenu,page,onSearch,onLogout}){
   const [menu,setMenu]=useState(false); const [pwOpen,setPwOpen]=useState(false); const [pwDone,setPwDone]=useState(false); const nav=NAV.find(n=>n.key===page);
   return <header className="sticky top-0 z-20 flex items-center gap-2 px-3 lg:px-5 shrink-0"
-    style={{height:61,background:"rgba(255,255,255,.86)",backdropFilter:"blur(12px)",borderBottom:`1px solid ${C.line}`}}>
+    style={{height:61,background:DARK_MODE?"rgba(11,23,38,.86)":"rgba(255,255,255,.86)",backdropFilter:"blur(12px)",borderBottom:`1px solid ${C.line}`}}>
     <button className="lg:hidden p-2 rounded-lg" onClick={onMenu} style={{color:C.ink}}><Menu size={19}/></button>
     <div className="hidden md:block min-w-0"><div style={{fontSize:11,color:C.faint}}>{nav?.group}</div>
       <div style={{fontSize:14.5,fontWeight:700,color:C.ink,letterSpacing:"-.01em"}}>{nav?.label}</div></div>
@@ -440,6 +452,7 @@ function Topbar({user,setUser,session,equipment,tickets,setPage,onEndSession,onM
     </button>
     <div className="flex-1 md:hidden"/>
     <SessionCapsule session={session} equipment={equipment} onEnd={onEndSession}/>
+    <button type="button" onClick={toggleTheme} aria-label={DARK_MODE?"Switch to light mode":"Switch to dark mode"} title={DARK_MODE?"Light mode":"Dark mode"} className="p-2 rounded-lg" style={{color:C.muted}}>{DARK_MODE?<Sun size={18}/>:<Moon size={18}/>}</button>
     <Notifications user={user} equipment={equipment} tickets={tickets} onGo={setPage} colors={C}/>
     <div className="relative">
       <button onClick={()=>setMenu(!menu)} className="flex items-center gap-2 pl-1 pr-1.5 py-1 rounded-lg"
@@ -1186,7 +1199,7 @@ function EquipmentDrawer({equip,inspections,tickets,onClose,onStart,canStart}){
   return <div className="fixed inset-0 z-50 flex justify-end" style={{background:"rgba(13,31,51,.45)",backdropFilter:"blur(2px)",animation:`fadeIn .2s ${EASE}`}} onClick={onClose}>
     <div className="w-full max-w-md h-full overflow-y-auto" style={{background:C.paper,boxShadow:E.e4,animation:`slideLeft .34s ${EASE}`}} onClick={e=>e.stopPropagation()}>
       <div style={{height:4,background:s.dot}}/>
-      <div className="sticky top-0 z-10 px-5 py-4" style={{background:"rgba(255,255,255,.92)",backdropFilter:"blur(10px)",borderBottom:`1px solid ${C.line}`}}>
+      <div className="sticky top-0 z-10 px-5 py-4" style={{background:DARK_MODE?"rgba(19,34,53,.92)":"rgba(255,255,255,.92)",backdropFilter:"blur(10px)",borderBottom:`1px solid ${C.line}`}}>
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0" style={{background:s.bg,border:`1px solid ${s.dot}22`}}>
@@ -1248,7 +1261,7 @@ function Toasts({items,onDismiss}){
   return <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2">
     {items.map(t=>{ const [col,Icon]=tones[t.tone]||tones.info;
       return <div key={t.id} className="flex items-center gap-2.5 pl-3.5 pr-2.5 py-2.5 rounded-xl"
-        style={{background:C.ink,boxShadow:E.e4,animation:`toastIn .34s ${EASE}`,minWidth:260}}>
+        style={{background:C.tip,boxShadow:E.e4,animation:`toastIn .34s ${EASE}`,minWidth:260}}>
         <Icon size={17} style={{color:col}} className="shrink-0"/>
         <span className="flex-1" style={{fontSize:13,color:"#fff",fontWeight:500}}>{t.msg}</span>
         <button onClick={()=>onDismiss(t.id)} className="p-1 rounded" style={{color:"rgba(255,255,255,.5)"}}><X size={13}/></button>

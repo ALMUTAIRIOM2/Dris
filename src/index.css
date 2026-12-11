@@ -35,3 +35,5 @@ table tbody tr:last-child td { border-bottom: none }
 }
 
 @media print{aside,header,button{display:none!important}main{overflow:visible!important}body{background:#fff}}
+html.dark{color-scheme:dark}html.dark body{background:#0B1726}
+html.dark ::-webkit-scrollbar-thumb{background:#2E4662;background-clip:content-box}

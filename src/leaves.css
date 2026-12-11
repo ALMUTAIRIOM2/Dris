@@ -93,3 +93,25 @@
 .lv-swap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid #E5E7EB;font-size:13px}
 .lv-swap p{margin:2px 0;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .lv-swap .lv-actions{align-items:center}
+/* Dark mode */
+html.dark .leaves, html.dark .leave-dialog { color:#E6EDF5; }
+html.dark .lv-card, html.dark .lv-button, html.dark .leave-dialog, html.dark .lv-toolbar input, html.dark .lv-toolbar select, html.dark .lv-form input, html.dark .lv-form select, html.dark .lv-form textarea { background:#132235; border-color:#223650; color:#E6EDF5; }
+html.dark .lv-button { color:#B8C7D7; }
+html.dark .lv-button:hover, html.dark .lv-day:hover { background:#1A2C42; }
+html.dark .lv-button.primary { background:#3D8FE6; border-color:#3D8FE6; color:#fff; }
+html.dark .lv-button.danger { background:#3D1714; border-color:#5C2420; color:#F0685C; }
+html.dark .lv-tabs, html.dark .lv-table td, html.dark .lv-day, html.dark .lv-swap { border-color:#223650; }
+html.dark .lv-table th, html.dark .lv-weekday, html.dark .lv-day.blank { background:#1A2C42; color:#8DA0B5; }
+html.dark .lv-tabs button[aria-selected=true], html.dark .lv-eyebrow, html.dark .lv-table summary { color:#3D8FE6; border-color:#3D8FE6; }
+html.dark .lv-day.selected { background:#12304F; }
+html.dark .lv-badge.pending { color:#F0A040; background:#3A2810; }
+html.dark .lv-badge.approved, html.dark .lv-notice, html.dark .lv-calendar-person { color:#3CC17E; background:#0F3324; }
+html.dark .lv-badge.rejected, html.dark .lv-error { color:#F0685C; background:#3D1714; }
+html.dark .lv-badge.cancelled { color:#94A6B8; background:#1E2D3E; }
+html.dark .lv-empty h2 { color:#B8C7D7; }
+html.dark .lv-slot-badge.long { background:#183C62; color:#BFDBFE; }
+html.dark .lv-slot-badge.short { background:#0F3324; color:#BBF7D0; }
+html.dark .lv-slot-dates { color:#93C5FD; }
+html.dark .lv-slot-mark { color:#1D4ED8; }
+html.dark .lv-slot { background:#1A2C42; border-color:#2E4662; }
+html.dark .lv-slot.selected { border-color:#3D8FE6; box-shadow:0 0 0 2px #183C62; }
