@@ -48,6 +48,8 @@ export const api = {
   // tickets
   tickets: () => request('/tickets'),
   createTicket: (payload) => request('/tickets', { method: 'POST', body: payload }),
+  ticketPhoto: (id) => request(`/tickets?photo=${encodeURIComponent(id)}`),
+  addTicketPhoto: (ticketId, photo) => request('/tickets', { method: 'POST', body: { ticketId, photo } }),
   commentTicket: (ticketId, body) => request('/tickets/comment', { method: 'POST', body: { ticketId, body } }),
 
   // sessions

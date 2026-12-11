@@ -105,3 +105,13 @@ CREATE TABLE IF NOT EXISTS activity (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS idx_activity_created ON activity(created_at DESC);
+
+-- Photos attached to maintenance tickets (compressed JPEG data URLs).
+CREATE TABLE IF NOT EXISTS ticket_photos (
+  id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  ticket_id  TEXT NOT NULL REFERENCES tickets(id) ON DELETE CASCADE,
+  data       TEXT NOT NULL CHECK (length(data) <= 1000000),
+  created_by TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS ticket_photos_ticket ON ticket_photos(ticket_id);

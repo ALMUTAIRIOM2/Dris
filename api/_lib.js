@@ -112,4 +112,5 @@ export const serializeTicket = (r) => ({
   status: r.status, description: r.description, createdBy: r.created_by,
   date: r.created_at ? r.created_at.toISOString().slice(0, 10) : null,
   comments: r.comments || [],
+  photos: r.photos || [],
 });

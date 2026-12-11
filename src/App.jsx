@@ -7,7 +7,7 @@ import {
   Send, Menu, FileText, Filter, Building2, Lock, Command, ChevronsUpDown,
   ChevronUp, ChevronDown, ArrowUpRight, ArrowDownRight, MoreVertical,
   Download, History, MapPin, Timer, Battery, LayoutGrid, List, Check,
-  Circle, Info, RefreshCw, CornerDownLeft, Sun, Moon,
+  Circle, Info, RefreshCw, CornerDownLeft, Sun, Moon, Camera,
 } from "lucide-react";
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
@@ -19,6 +19,7 @@ import AddUser from "./AddUser.jsx";
 import ChangePassword from "./ChangePassword.jsx";
 import UserActions from "./UserActions.jsx";
 import Notifications from "./Notifications.jsx";
+import { PhotoPicker, TicketPhotoGallery } from "./TicketPhotos.jsx";
 import { canManageUsers, canManageTickets, canSeeAllInspections } from "../shared/users.js";
 
 /* Download equipment rows as an Excel-friendly CSV file */
@@ -845,7 +846,7 @@ function InspectionPage({equipment,inspections,user,onInspect,loading}){
 }
 
 /* ═══ TICKETS PAGE ═══ */
-function TicketsPage({tickets,equipment,user,onCreate,onComment,loading}){
+function TicketsPage({tickets,equipment,user,onCreate,onComment,onPhoto,loading}){
   const [sel,setSel]=useState(null); const [draft,setDraft]=useState(""); const [tab,setTab]=useState("All");
   const canCreate=canManageTickets(user);
   const tone={Open:C.amber,"In Progress":C.blue,"With Biomedical":C.blue,Closed:C.muted};
@@ -876,6 +877,7 @@ function TicketsPage({tickets,equipment,user,onCreate,onComment,loading}){
             <p style={{fontSize:12.5,color:C.muted,lineHeight:1.55,display:"-webkit-box",WebkitLineClamp:2,WebkitBoxOrient:"vertical",overflow:"hidden"}}>{t.description}</p>
             {t.comments.length>0&&<div className="flex items-center gap-1.5 mt-2.5 pt-2.5" style={{borderTop:`1px solid ${C.line}`,fontSize:11.5,color:C.faint}}>
               <MessageSquare size={12}/> {t.comments.length} {t.comments.length===1?"comment":"comments"}</div>}
+            {t.photos?.length>0&&<div className="flex items-center gap-1.5 mt-1.5" style={{fontSize:11.5,color:C.faint}}><Camera size={12}/> {t.photos.length} {t.photos.length===1?"photo":"photos"}</div>}
           </Card>; })}
       </div>
       <div className="lg:col-span-2">
@@ -889,6 +891,7 @@ function TicketsPage({tickets,equipment,user,onCreate,onComment,loading}){
             {[["Equipment",equipment.find(e=>e.id===sel.equipId)?.name],["Raised by",sel.createdBy],["Date",fmtDate(sel.date)]].map(([k,v])=>
               <div key={k} className="flex justify-between gap-2" style={{fontSize:12.5}}><dt style={{color:C.faint}}>{k}</dt><dd style={{color:C.ink,fontWeight:500}}>{v}</dd></div>)}</dl>
           <p className="mb-5" style={{fontSize:13,color:C.ink2,lineHeight:1.65}}>{sel.description}</p>
+          <TicketPhotoGallery C={C} ticket={sel} canAdd={canManageTickets(user)} onAdded={(id,pid)=>{onPhoto(id,pid);setSel(x=>x&&x.id===id?{...x,photos:[...(x.photos||[]),pid]}:x);}}/>
           <div className="mb-2.5" style={{fontSize:10.5,fontWeight:700,color:C.muted,letterSpacing:".07em",textTransform:"uppercase"}}>Activity ({sel.comments.length})</div>
           <div className="space-y-2.5 mb-4">
             {sel.comments.length===0&&<p style={{fontSize:12.5,color:C.faint}}>No comments yet.</p>}
@@ -1163,12 +1166,13 @@ function InspectionModal({open,equip,user,onClose,onSubmit}){
 
 /* ═══ TICKET MODAL ═══ */
 function TicketModal({open,equipment,user,onClose,onSubmit}){
-  const [f,setF]=useState({equipId:"",problem:"",priority:"Medium",description:""});
-  useEffect(()=>{ if(open) setF({equipId:equipment[0]?.id||"",problem:"",priority:"Medium",description:""}); },[open]);
+  const [f,setF]=useState({equipId:"",problem:"",priority:"Medium",description:"",photos:[]});
+  const [busy,setBusy]=useState(false);
+  useEffect(()=>{ if(open) setF({equipId:equipment[0]?.id||"",problem:"",priority:"Medium",description:"",photos:[]}); },[open]);
   if(!open) return null;
   const valid=f.equipId&&f.problem.trim()&&f.description.trim();
   return <Modal open={open} onClose={onClose} icon={Wrench} title="New maintenance ticket" subtitle="Routed to Biomedical Engineering" width="max-w-xl"
-    footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button icon={Send} disabled={!valid} onClick={()=>onSubmit(f)}>Submit ticket</Button></>}>
+    footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button icon={Send} disabled={!valid||busy} onClick={async()=>{setBusy(true);try{await onSubmit(f);}finally{setBusy(false);}}}>{busy?"Submitting…":"Submit ticket"}</Button></>}>
     <div className="space-y-4">
       <Field label="Equipment" required><select value={f.equipId} onChange={e=>setF({...f,equipId:e.target.value})} style={inputStyle}>
         {equipment.map(e=><option key={e.id} value={e.id}>{e.name} — {e.tag}</option>)}</select></Field>
@@ -1179,6 +1183,8 @@ function TicketModal({open,equipment,user,onClose,onSubmit}){
             style={{height:38,fontSize:12.5,background:on?`${cols[p]}12`:C.paper,color:on?cols[p]:C.muted,border:`1.5px solid ${on?cols[p]:C.line}`,transition:`all .2s ${EASE}`}}>{p}</button>; })}</div></Field>
       <Field label="Description" required hint="Include fault codes, when it started and any steps already taken.">
         <textarea rows={4} value={f.description} onChange={e=>setF({...f,description:e.target.value})} placeholder="Describe the fault in detail" style={{...inputStyle,resize:"vertical"}}/></Field>
+      <Field label="Photos" hint="Optional. Take a photo of the fault or the error screen (up to 6).">
+        <PhotoPicker C={C} photos={f.photos} setPhotos={u=>setF(x=>({...x,photos:typeof u==="function"?u(x.photos):u}))}/></Field>
       <div className="flex items-center justify-between p-3 rounded-xl" style={{background:C.canvas,border:`1px solid ${C.line}`}}>
         <span style={{fontSize:12.5,color:C.faint}}>Raised by</span>
         <span className="flex items-center gap-2"><Avatar name={user.name} size={24}/>
@@ -1416,7 +1422,7 @@ export default function App(){
           {page==="portable"&&<EquipmentPage kind="Portable" equipment={equipment} session={session} onOpen={setDrawer} onStart={startSession} loading={loading}/>}
           {page==="rooms"&&<EquipmentPage kind="Room" equipment={equipment} session={session} onOpen={setDrawer} onStart={startSession} loading={loading}/>}
           {page==="inspection"&&<InspectionPage equipment={equipment} inspections={inspections} user={user} onInspect={setInspectFor} loading={loading}/>}
-          {page==="tickets"&&<TicketsPage tickets={tickets} equipment={equipment} user={user} onCreate={()=>setTicketOpen(true)} onComment={addComment} loading={loading}/>}
+          {page==="tickets"&&<TicketsPage tickets={tickets} equipment={equipment} user={user} onCreate={()=>setTicketOpen(true)} onComment={addComment} onPhoto={(id,pid)=>setTickets(l=>l.map(t=>t.id===id?{...t,photos:[...(t.photos||[]),pid]}:t))} loading={loading}/>}
           {page==="reports"&&<ReportsPage equipment={equipment} tickets={tickets} user={user} loading={loading}/>}
           {page==="leaves"&&<Leaves user={user}/>}
           {page==="users"&&canManageUsers(user)&&<UsersPage users={users} current={user} loading={loading} onAdd={()=>setAddUserOpen(true)} onUpdated={u=>setUsers(rows=>rows.map(r=>r.id===u.id?u:r))}/>}
