@@ -63,6 +63,7 @@ export const api = {
   requestLeave: (payload) => request('/leaves', { method: 'POST', body: payload }),
   reviewLeave: (id, action, note = '') => request('/leaves', { method: 'PATCH', body: { id, action, note } }),
   createUser: (payload) => request('/users', { method: 'POST', body: payload }),
+  updateUser: (payload) => request('/users', { method: 'PATCH', body: payload }),
 
   // misc
   activity: () => request('/activity'),

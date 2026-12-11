@@ -17,6 +17,8 @@ import { api, getToken, setToken, clearToken } from "./api.js";
 import Leaves, { LeaveCountdown } from "./Leaves.jsx";
 import AddUser from "./AddUser.jsx";
 import ChangePassword from "./ChangePassword.jsx";
+import UserActions from "./UserActions.jsx";
+import { canManageUsers } from "../shared/users.js";
 
 /* Download equipment rows as an Excel-friendly CSV file */
 function exportEquipmentCsv(rows,filename){
@@ -377,7 +379,7 @@ const NAV=[
   {key:"settings",label:"Settings",icon:SettingsIcon,min:"Technologist",group:"Administration"},
 ];
 function Sidebar({page,setPage,user,open,setOpen,counts,collapsed,setCollapsed}){
-  const items=NAV.filter(n=>atLeast(user,n.min)); const groups=[...new Set(items.map(i=>i.group))];
+  const items=NAV.filter(n=>n.key==="users"?canManageUsers(user):atLeast(user,n.min)); const groups=[...new Set(items.map(i=>i.group))];
   const W=collapsed?68:248;
   return <>
     {open&&<div className="fixed inset-0 z-30 lg:hidden" style={{background:"rgba(13,31,51,.5)",animation:`fadeIn .2s ${EASE}`}} onClick={()=>setOpen(false)}/>}
@@ -973,8 +975,8 @@ function ReportsPage({equipment,tickets,user,loading}){
 }
 
 /* ═══ USERS PAGE ═══ */
-function UsersPage({users,current,loading,onAdd}){
-  const [q,setQ]=useState("");
+function UsersPage({users,current,loading,onAdd,onUpdated}){
+  const [q,setQ]=useState(""); const [editing,setEditing]=useState(null);
   const shown=q.trim()?users.filter(u=>u.name.toLowerCase().includes(q.toLowerCase())||u.role.toLowerCase().includes(q.toLowerCase())):users;
   const roleTone={Technologist:C.blue,Supervisor:C.green,Manager:C.amber,Operations:C.red};
   return <div>
@@ -999,11 +1001,12 @@ function UsersPage({users,current,loading,onAdd}){
         {key:"role",label:"Role",sortable:true,render:u=><span className="px-2 py-0.5 rounded" style={{background:`${roleTone[u.role]}14`,color:roleTone[u.role],fontSize:11.5,fontWeight:600}}>{u.role}</span>},
         {key:"department",label:"Department",sortable:true,render:u=><span style={{color:C.muted}}>{u.department}</span>},
         {key:"shift",label:"Shift",render:u=><span style={{fontSize:12.5,color:C.muted}}>{u.shift}</span>},
-        {key:"status",label:"Status",render:u=><span className="inline-flex items-center gap-1.5" style={{color:C.green,fontSize:12.5,fontWeight:600}}>
-          <span className="w-1.5 h-1.5 rounded-full" style={{background:C.green}}/>{u.status}</span>},
-        {key:"act",label:"",width:40,render:()=><MoreVertical size={15} style={{color:C.faint}}/>},
+        {key:"status",label:"Status",render:u=>{const on=u.status==="Active";return <span className="inline-flex items-center gap-1.5" style={{color:on?C.green:C.red,fontSize:12.5,fontWeight:600}}>
+          <span className="w-1.5 h-1.5 rounded-full" style={{background:on?C.green:C.red}}/>{u.status}</span>;}},
+        {key:"act",label:"",width:40,render:u=><button type="button" aria-label={`Manage ${u.name}`} onClick={e=>{e.stopPropagation();setEditing(u);}} className="p-1.5 rounded-md hover:bg-black/5"><MoreVertical size={15} style={{color:C.muted}}/></button>},
       ]}/>}
     </Card>
+    {editing&&<UserActions target={editing} current={current} onClose={()=>setEditing(null)} onUpdated={u=>{onUpdated(u);setEditing(u);}}/>}
   </div>;
 }
 
@@ -1305,7 +1308,7 @@ export default function App(){
       if(actRes.status==="fulfilled") setActivity(actRes.value.activity||[]);
       if(sesRes.status==="fulfilled") setSession(sesRes.value.session||null);
       // Users only for manager+
-      if(atLeast(currentUser,"Manager")){
+      if(canManageUsers(currentUser)){
         const uRes=await api.users().catch(()=>null);
         if(uRes) setUsers(uRes.users||[]);
       }
@@ -1377,7 +1380,7 @@ export default function App(){
     inspection:equipment.filter(e=>e.lastInspection!==todayStr()&&e.status!=="Offline").length,
     tickets:tickets.filter(t=>t.status!=="Closed").length,
   };
-  const visibleNav=NAV.filter(n=>user&&atLeast(user,n.min));
+  const visibleNav=NAV.filter(n=>user&&(n.key==="users"?canManageUsers(user):atLeast(user,n.min)));
 
   if(bootstrapping) return <div className="min-h-screen flex items-center justify-center" style={{background:C.canvas,fontFamily:sans}}>
     <div className="flex flex-col items-center gap-4">
@@ -1401,7 +1404,7 @@ export default function App(){
           {page==="tickets"&&<TicketsPage tickets={tickets} equipment={equipment} user={user} onCreate={()=>setTicketOpen(true)} onComment={addComment} loading={loading}/>}
           {page==="reports"&&<ReportsPage equipment={equipment} tickets={tickets} user={user} loading={loading}/>}
           {page==="leaves"&&<Leaves user={user}/>}
-          {page==="users"&&atLeast(user,"Manager")&&<UsersPage users={users} current={user} loading={loading} onAdd={()=>setAddUserOpen(true)}/>}
+          {page==="users"&&canManageUsers(user)&&<UsersPage users={users} current={user} loading={loading} onAdd={()=>setAddUserOpen(true)} onUpdated={u=>setUsers(rows=>rows.map(r=>r.id===u.id?u:r))}/>}
           {page==="settings"&&<SettingsPage user={user}/>}
         </main>
       </div>
@@ -1411,7 +1414,7 @@ export default function App(){
     <InspectionModal open={!!inspectFor} equip={inspectFor} user={user} onClose={()=>setInspectFor(null)} onSubmit={submitInspection}/>
     <TicketModal open={ticketOpen} equipment={equipment} user={user} onClose={()=>setTicketOpen(false)} onSubmit={submitTicket}/>
     <EquipmentDrawer equip={drawer} inspections={inspections} tickets={tickets} onClose={()=>setDrawer(null)} onStart={startSession} canStart={!session}/>
-    {addUserOpen&&atLeast(user,"Manager")&&<AddUser current={user} onClose={()=>setAddUserOpen(false)} onCreated={created=>{setUsers(rows=>[...rows,created]);setAddUserOpen(false);say("User created. They can now sign in and request leave.");}}/>}
+    {addUserOpen&&canManageUsers(user)&&<AddUser current={user} onClose={()=>setAddUserOpen(false)} onCreated={created=>{setUsers(rows=>[...rows,created]);setAddUserOpen(false);say("User created. They can now sign in and request leave.");}}/>}
     <Toasts items={toasts} onDismiss={dismiss}/>
   </>;
 }

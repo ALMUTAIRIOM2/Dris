@@ -141,9 +141,9 @@ test('team calendar shows only approved scoped absences, no type or private note
   assert.equal((await invoke(leaves, manager, 'GET', null, '/api/leaves?view=calendar&from=2027-01-01&to=2029-01-01')).status, 400);
 });
 
-test('manual account creation is manager-only, hashes passwords and rejects duplicates/escalation', async () => {
+test('manual account creation is admin-only, hashes passwords and rejects duplicates/escalation', async () => {
   const input = { name: 'Test manual account', username: 'test.manual', password: 'test-only-password-123', role: 'Technologist', department: 'X-Ray', badge: '', shift: '', email: '' };
-  assert.equal((await invoke(users, supervisor, 'POST', input)).status, 403);
+  assert.equal((await invoke(users, staff, 'POST', input)).status, 403);
   assert.equal((await invoke(users, manager, 'POST', { ...input, role: 'Operations' })).status, 403);
   assert.equal((await invoke(users, manager, 'POST', { ...input, password: 'short' })).status, 400);
   assert.equal((await invoke(users, manager, 'POST', { ...input, password: 'أ'.repeat(40) })).status, 400);
@@ -152,4 +152,16 @@ test('manual account creation is manager-only, hashes passwords and rejects dupl
   const [row] = (await db.query('SELECT password_hash FROM users WHERE id=$1', [result.body.user.id])).rows;
   assert.equal(await bcrypt.compare(input.password, row.password_hash), true);
   assert.equal((await invoke(users, manager, 'POST', input)).status, 409);
+});
+
+test('user admins can edit, reset and deactivate others, but not their own role or status', async () => {
+  assert.equal((await invoke(users, staff, 'PATCH', { id: peer.id, badge: '1' })).status, 403);
+  const edit = await invoke(users, supervisor, 'PATCH', { id: staff.id, badge: '71231', shift: 'Day', role: 'Supervisor' });
+  assert.equal(edit.status, 200); assert.equal(edit.body.user.badge, '71231'); assert.equal(edit.body.user.role, 'Supervisor');
+  assert.equal((await invoke(users, supervisor, 'PATCH', { id: supervisor.id, role: 'Operations' })).status, 403);
+  assert.equal((await invoke(users, supervisor, 'PATCH', { id: supervisor.id, status: 'Inactive' })).status, 403);
+  assert.equal((await invoke(users, manager, 'PATCH', { id: peer.id, status: 'Inactive' })).body.user.status, 'Inactive');
+  assert.equal((await invoke(users, manager, 'PATCH', { id: peer.id, resetPassword: true })).status, 200);
+  const [row] = (await db.query('SELECT password_hash FROM users WHERE id=$1', [peer.id])).rows;
+  assert.equal(await bcrypt.compare('dris2026', row.password_hash), true);
 });
