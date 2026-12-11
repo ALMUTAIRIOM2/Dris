@@ -543,7 +543,7 @@ function LoginPage({onSignIn}){
           <img src="/mngha.png" alt="MNGHA" style={{height:28,objectFit:"contain",opacity:.45}}/>
           <span style={{fontSize:11,color:C.faint}}>Ministry of National Guard Health Affairs</span>
         </div>
-        <div className="mt-4 text-center" style={{fontSize:10.5,color:C.faint}}>© {new Date().getFullYear()} DRIS · Developed by <b style={{color:C.muted}}>Omar Almutairi</b></div>
+        <div className="mt-4 text-center" style={{fontSize:10.5,color:C.faint}}>© {new Date().getFullYear()} DRIS · Designed &amp; Developed by <b style={{color:C.muted}}>Omar Almutairi</b></div>
       </div>
     </div>
   </div>;
