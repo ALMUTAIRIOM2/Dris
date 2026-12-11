@@ -477,7 +477,7 @@ function LoginPage({onSignIn}){
         <div style={{fontFamily:mono,fontSize:11,fontWeight:600,color:"rgba(255,255,255,.45)",letterSpacing:".16em",textTransform:"uppercase",marginBottom:20}}>Smart Radiology Inspection &amp; Asset Management Platform</div>
         <h1 style={{fontSize:40,fontWeight:700,color:"#fff",lineHeight:1.14,letterSpacing:"-.028em"}}>Every machine<br/>accounted for,<br/>every shift.</h1>
         <p className="mt-5 max-w-md" style={{fontSize:15,color:"rgba(255,255,255,.68)",lineHeight:1.65}}>
-          Daily inspections, NFC session control and maintenance escalation for portable and fixed radiology equipment across MNGHA facilities.</p>
+          Daily inspections, maintenance escalation and staff vacation planning across MNGHA facilities.</p>
         <div className="flex gap-8 mt-10 pt-8" style={{borderTop:"1px solid rgba(255,255,255,.12)"}}>
           {[["16","Assets tracked"],["94%","Inspection rate"],["3","Open tickets"]].map(([v,l])=>
             <div key={l}><div style={{fontFamily:mono,fontSize:26,fontWeight:700,color:"#fff"}}>{v}</div>
