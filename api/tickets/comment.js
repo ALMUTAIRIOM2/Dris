@@ -1,11 +1,12 @@
 // POST /api/tickets/comment  { ticketId, body }  (Supervisor and above)
 import { sql, getUser, atLeast, created, badRequest, unauthorized, forbidden, serverError, readBody } from '../_lib.js';
+import { canManageTickets } from '../../shared/users.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return badRequest(res, 'Use POST');
   const user = getUser(req);
   if (!user) return unauthorized(res);
-  if (!atLeast(user.role, 'Supervisor')) return forbidden(res, 'Only supervisors can comment on tickets');
+  if (!canManageTickets(user)) return forbidden(res, 'Only supervisors can comment on tickets');
 
   try {
     const { ticketId, body } = await readBody(req);

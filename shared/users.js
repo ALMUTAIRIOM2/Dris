@@ -3,3 +3,9 @@ export const USER_ADMIN_ROLES = ['Supervisor', 'Manager', 'Operations'];
 export const USER_ADMIN_USERNAMES = ['omar'];
 export const canManageUsers = user => Boolean(user) &&
   (USER_ADMIN_ROLES.includes(user.role) || USER_ADMIN_USERNAMES.includes(String(user.username || '').toLowerCase()));
+
+// Extra per-person permissions for staff accounts (usernames, lowercase).
+const has = (user, names) => names.includes(String(user?.username || '').toLowerCase());
+const SUPERVISOR_UP = ['Supervisor', 'Manager', 'Operations'];
+export const canManageTickets = user => SUPERVISOR_UP.includes(user?.role) || has(user, ['omar', 'nadeem', 'a.faifi']);
+export const canSeeAllInspections = user => SUPERVISOR_UP.includes(user?.role) || has(user, ['omar', 'a.faifi']);

@@ -6,6 +6,7 @@
 import { neon } from '@neondatabase/serverless';
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
+import { canSeeAllInspections } from '../shared/users.js';
 
 // ---------- Database ----------
 // DATABASE_URL is a Neon pooled connection string (see .env.example).
@@ -27,7 +28,7 @@ export const atLeast = (role, min) => (LEVEL[role] || 0) >= (LEVEL[min] || 99);
 //   - Supervisor / Manager / Operations: see ALL reports.
 // ============================================================
 export function inspectionScope(user) {
-  if (atLeast(user.role, 'Supervisor')) return { all: true };
+  if (canSeeAllInspections(user)) return { all: true };
   return { all: false, inspectorId: user.id };
 }
 

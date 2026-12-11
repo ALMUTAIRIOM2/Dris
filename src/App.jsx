@@ -18,7 +18,7 @@ import Leaves, { LeaveCountdown } from "./Leaves.jsx";
 import AddUser from "./AddUser.jsx";
 import ChangePassword from "./ChangePassword.jsx";
 import UserActions from "./UserActions.jsx";
-import { canManageUsers } from "../shared/users.js";
+import { canManageUsers, canManageTickets, canSeeAllInspections } from "../shared/users.js";
 
 /* Download equipment rows as an Excel-friendly CSV file */
 function exportEquipmentCsv(rows,filename){
@@ -755,7 +755,7 @@ function InspectionPage({equipment,inspections,user,onInspect,loading}){
   const done=equipment.filter(e=>e.lastInspection===todayStr());
   const flagged=inspections.filter(i=>i.flagged);
   const pct=equipment.length?Math.round((done.length/equipment.length)*100):0;
-  const canSeeAll=atLeast(user,"Supervisor");
+  const canSeeAll=canSeeAllInspections(user);
   return <div>
     <PageHead crumbs={["Operations","Daily Inspection"]} eyebrow="Shift readiness" title="Daily inspection"
       desc="Every asset requires a three-point check before clinical use."
@@ -832,7 +832,7 @@ function InspectionPage({equipment,inspections,user,onInspect,loading}){
 /* ═══ TICKETS PAGE ═══ */
 function TicketsPage({tickets,equipment,user,onCreate,onComment,loading}){
   const [sel,setSel]=useState(null); const [draft,setDraft]=useState(""); const [tab,setTab]=useState("All");
-  const canCreate=atLeast(user,"Supervisor");
+  const canCreate=canManageTickets(user);
   const tone={Open:C.amber,"In Progress":C.blue,"With Biomedical":C.blue,Closed:C.muted};
   const bg={Open:C.amber50,"In Progress":C.blue50,"With Biomedical":C.blue50,Closed:C.grey50};
   const shown=tab==="All"?tickets:tab==="Active"?tickets.filter(t=>t.status!=="Closed"):tickets.filter(t=>t.status==="Closed");
@@ -881,7 +881,7 @@ function TicketsPage({tickets,equipment,user,onCreate,onComment,loading}){
               <div className="flex-1 min-w-0 p-2.5 rounded-lg" style={{background:C.canvas}}>
                 <div className="flex justify-between items-baseline gap-2 mb-1"><span style={{fontSize:12,fontWeight:700,color:C.ink}}>{c.by}</span><span style={{fontFamily:mono,fontSize:10.5,color:C.faint}}>{c.at}</span></div>
                 <p style={{fontSize:12.5,color:C.ink2,lineHeight:1.5}}>{c.text}</p></div></div>)}</div>
-          {atLeast(user,"Supervisor")?<div className="flex gap-2">
+          {canManageTickets(user)?<div className="flex gap-2">
             <input value={draft} onChange={e=>setDraft(e.target.value)} placeholder="Add a comment" style={{...inputStyle,height:36}}/>
             <Button size="sm" icon={Send} disabled={!draft.trim()} onClick={()=>{onComment(sel.id,draft);setSel({...sel,comments:[...sel.comments,{by:user.name,at:"now",text:draft}]});setDraft("");}}/>
           </div>:<p style={{fontSize:11.5,color:C.faint}}>Comments are restricted to supervisors and above.</p>}

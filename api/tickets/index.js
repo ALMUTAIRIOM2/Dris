@@ -7,6 +7,7 @@ import {
   sql, getUser, atLeast, ok, created, badRequest, unauthorized, forbidden,
   serverError, readBody, serializeTicket,
 } from '../_lib.js';
+import { canManageTickets } from '../../shared/users.js';
 
 export default async function handler(req, res) {
   const user = getUser(req);
@@ -28,7 +29,7 @@ export default async function handler(req, res) {
 
     if (req.method === 'POST') {
       // Only supervisors and above may raise tickets.
-      if (!atLeast(user.role, 'Supervisor'))
+      if (!canManageTickets(user))
         return forbidden(res, 'Only supervisors can create maintenance tickets');
 
       const { equipId, problem, priority, description } = await readBody(req);
