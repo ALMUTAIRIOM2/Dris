@@ -33,3 +33,5 @@ table tbody tr:last-child td { border-bottom: none }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important }
 }
+
+@media print{aside,header,button{display:none!important}main{overflow:visible!important}body{background:#fff}}

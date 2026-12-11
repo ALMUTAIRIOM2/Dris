@@ -18,6 +18,15 @@ import Leaves, { LeaveCountdown } from "./Leaves.jsx";
 import AddUser from "./AddUser.jsx";
 import ChangePassword from "./ChangePassword.jsx";
 
+/* Download equipment rows as an Excel-friendly CSV file */
+function exportEquipmentCsv(rows,filename){
+  const cell=v=>`"${String(v??"").replace(/^[=+@\-\t\r]/,"'$&").replaceAll('"','""')}"`;
+  const head=["Tag","Name","Type","Model","Serial","Status","Current user","Department","Last inspection","Next PPM","Next QC","Battery %"];
+  const data=[head,...rows.map(e=>[e.tag,e.name,e.kind,e.model,e.serial,e.status,e.user,e.dept,e.lastInspection,e.nextPPM,e.nextQC,e.battery])];
+  const url=URL.createObjectURL(new Blob(["\uFEFF"+data.map(r=>r.map(cell).join(",")).join("\r\n")],{type:"text/csv;charset=utf-8"}));
+  const a=document.createElement("a"); a.href=url; a.download=`${filename}-${todayStr()}.csv`; a.click(); URL.revokeObjectURL(url);
+}
+
 /* Fixed X-ray room icon (ceiling-mounted tube over patient table) */
 function XrayRoom({size=24,color="currentColor",strokeWidth=1.8,...rest}){
   return <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" {...rest}>
@@ -648,7 +657,7 @@ function Dashboard({equipment,tickets,activity,user,session,onOpen,onStart,loadi
   return <div>
     <PageHead eyebrow={fmtDate(todayStr())} title={`Good morning, ${user.name.split(" ")[0]}`}
       desc={s.pending>0?`${s.pending} ${s.pending===1?"asset needs":"assets need"} a daily inspection before use.`:"Every asset has been inspected for this shift."}
-      action={<div className="flex gap-2"><Button variant="secondary" size="sm" icon={Download}>Export</Button>
+      action={<div className="flex gap-2"><Button variant="secondary" size="sm" icon={Download} disabled={loading||!equipment.length} onClick={()=>exportEquipmentCsv(equipment,"dris-equipment")}>Export</Button>
         <Button size="sm" icon={ClipboardCheck} onClick={()=>setPage("inspection")}>Start inspection</Button></div>}/>
     <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-3 mb-6">
       {cards.map((c,i)=><StatCard key={c.label} {...c} delay={i*45} loading={loading}/>)}</div>
@@ -711,7 +720,7 @@ function EquipmentPage({kind,equipment,session,onOpen,onStart,loading}){
     <PageHead crumbs={["Assets",kind==="Portable"?"Portable X-Ray":"X-Ray Rooms"]}
       eyebrow={kind==="Portable"?"Mobile fleet":"Fixed installations"} title={kind==="Portable"?"Portable X-Ray machines":"X-Ray rooms"}
       desc={`${list.length} registered assets · ${list.filter(e=>e.status==="Available").length} available now`}
-      action={<Button variant="secondary" size="sm" icon={Download}>Export register</Button>}/>
+      action={<Button variant="secondary" size="sm" icon={Download} disabled={loading||!shown.length} onClick={()=>exportEquipmentCsv(shown,kind==="Portable"?"portable-xray-register":"xray-rooms-register")}>Export register</Button>}/>
     <div className="flex flex-wrap items-center gap-3 mb-5">
       <div className="relative flex-1 min-w-0" style={{maxWidth:280}}><Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2" style={{color:C.faint}}/>
         <input value={q} onChange={e=>setQ(e.target.value)} placeholder="Filter by name, tag or ward" style={{...inputStyle,paddingLeft:33,height:36}}/></div>
@@ -892,7 +901,7 @@ function ReportsPage({equipment,tickets,user,loading}){
       desc="Utilisation, compliance and downtime across the radiology asset register."
       action={<div className="flex gap-2">
         <Segmented size="sm" value={range} onChange={setRange} options={[{value:"7d",label:"7d"},{value:"30d",label:"30d"},{value:"90d",label:"90d"}]}/>
-        <Button variant="secondary" size="sm" icon={Download}>Export PDF</Button></div>}/>
+        <Button variant="secondary" size="sm" icon={Download} onClick={()=>window.print()}>Export PDF</Button></div>}/>
     {atLeast(user,"Manager")&&<Card className="p-3.5 mb-5" style={{background:C.blue50,borderColor:C.blue100}}>
       <div className="flex items-center gap-3"><Building2 size={16} style={{color:C.blue}}/>
         <p style={{fontSize:12.5,color:"#0B4C90"}}>Viewing <strong>King Abdulaziz Medical City</strong>. {user.role==="Operations"?"All imaging modalities are in scope.":"Switch facility from Settings to compare sites."}</p></div></Card>}
