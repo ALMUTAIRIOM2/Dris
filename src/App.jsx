@@ -517,7 +517,7 @@ function LoginPage({onSignIn,onPasskey}){
       <div className="flex items-center gap-3"><img src="/logo.png" alt="RadVision" style={{height:44,objectFit:"contain"}}/>
         <div><div style={{fontFamily:mono,fontSize:18,fontWeight:700,color:"#fff",letterSpacing:".04em"}}>RadVision</div>
           <div style={{fontSize:10.5,color:"rgba(255,255,255,.6)",letterSpacing:".12em",textTransform:"uppercase"}}>Inspect · Track · Improve</div></div></div>
-      <h1 className="mt-6" style={{fontSize:26,fontWeight:700,color:"#fff",lineHeight:1.18,letterSpacing:"-.02em"}}>X-Ray inspections, maintenance and leave in one place.</h1>
+      <h1 className="mt-6" style={{fontSize:26,fontWeight:700,color:"#fff",lineHeight:1.18,letterSpacing:"-.02em"}}>Every machine accounted for, every shift.</h1>
       <p className="mt-2" style={{fontSize:13,color:"rgba(255,255,255,.68)",lineHeight:1.55}}>Daily inspections, maintenance escalation and staff vacation planning across MNGHA facilities.</p>
     </div>
     <div className="hidden lg:flex flex-col justify-between w-1/2 p-14 relative overflow-hidden"
@@ -537,9 +537,15 @@ function LoginPage({onSignIn,onPasskey}){
 
       </div>
       <div className="relative" style={{animation:`fadeRise .7s ${EASE} .1s both`}}>
-        <h1 style={{fontSize:40,fontWeight:700,color:"#fff",lineHeight:1.14,letterSpacing:"-.028em"}}>X-Ray inspections,<br/>maintenance<br/>and leave.</h1>
+        <div style={{fontFamily:mono,fontSize:11,fontWeight:600,color:"rgba(255,255,255,.45)",letterSpacing:".16em",textTransform:"uppercase",marginBottom:20}}>Smart Radiology Inspection &amp; Asset Management Platform</div>
+        <h1 style={{fontSize:40,fontWeight:700,color:"#fff",lineHeight:1.14,letterSpacing:"-.028em"}}>Every machine<br/>accounted for,<br/>every shift.</h1>
         <p className="mt-5 max-w-md" style={{fontSize:15,color:"rgba(255,255,255,.68)",lineHeight:1.65}}>
           Daily inspections, maintenance escalation and staff vacation planning across MNGHA facilities.</p>
+        <div className="flex gap-8 mt-10 pt-8" style={{borderTop:"1px solid rgba(255,255,255,.12)"}}>
+          {[["16","Assets tracked"],["94%","Inspection rate"],["3","Open tickets"]].map(([v,l])=>
+            <div key={l}><div style={{fontFamily:mono,fontSize:26,fontWeight:700,color:"#fff"}}>{v}</div>
+              <div style={{fontSize:11.5,color:"rgba(255,255,255,.5)",marginTop:2}}>{l}</div></div>)}
+        </div>
       </div>
       <div className="relative flex items-center gap-3">
         <img src="/mngha.png" alt="MNGHA" style={{height:34,objectFit:"contain",opacity:.55}}/>
@@ -555,7 +561,7 @@ function LoginPage({onSignIn,onPasskey}){
 
 
         <h2 style={{fontSize:25,fontWeight:700,color:C.ink,letterSpacing:"-.022em"}}>Sign in</h2>
-        <p className="mt-2 mb-8" style={{fontSize:13.5,color:C.muted,lineHeight:1.6}}>Medical Imaging Department</p>
+        <p className="mt-2 mb-8" style={{fontSize:13.5,color:C.muted,lineHeight:1.6}}>Smart Radiology Inspection &amp; Asset Management Platform</p>
         <div className="space-y-4">
           <Field label="Username"><input aria-label="Username" autoComplete="username" value={username} onChange={e=>setUsername(e.target.value)} onKeyDown={e=>e.key==="Enter"&&go()} style={inputStyle}/></Field>
           <Field label="Password"><input aria-label="Password" autoComplete="current-password" type="password" value={password} onChange={e=>setPassword(e.target.value)} onKeyDown={e=>e.key==="Enter"&&go()} style={inputStyle}/></Field>
@@ -565,7 +571,7 @@ function LoginPage({onSignIn,onPasskey}){
           {passkeySupported()&&<Button size="lg" full variant="secondary" onClick={goFace} disabled={busy} icon={ScanFace}>Sign in with Face ID</Button>}
           <div className="flex items-center justify-between pt-1">
             <button type="button" onClick={()=>setForgot(f=>!f)} aria-expanded={forgot} style={{fontSize:13,color:C.blue,fontWeight:600}}>Forgot password</button>
-            </div>
+            <span className="flex items-center gap-1.5" style={{fontSize:11.5,color:C.faint}}><Lock size={11}/> SSO enabled</span></div>
           {forgot&&<div role="status" className="rounded-lg px-3.5 py-3" style={{background:C.blue50,border:`1px solid ${C.line}`,fontSize:12.5,color:C.ink,lineHeight:1.5}}>Contact your supervisor or the system administrator to reset your password. After signing in, you can change it anytime from your profile menu.</div>}
         </div>
         <div className="mt-10 pt-5 flex items-center gap-3" style={{borderTop:`1px solid ${C.line}`}}>
