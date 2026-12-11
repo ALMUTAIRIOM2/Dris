@@ -511,7 +511,7 @@ function LoginPage({onSignIn,onPasskey}){
     catch(e){ setError(e.message||"Sign in failed"); setBusy(false); } };
   const goFace=async()=>{ setBusy(true); setError(null);
     try{ await onPasskey(); }
-    catch(e){ setError(e.status===401?"Face ID is not set up for an active account on this device. Sign in with your password, then set it up from your profile menu.":(e.message||"Sign in failed")); setBusy(false); } };
+    catch(e){ setError(e.status===401||!hasLocalPasskey()?"Face ID is not set up yet. Sign in with your password once, then open your profile menu → Display, Face ID & alerts → Set up on this device.":(e.message||"Sign in failed")); setBusy(false); } };
   return <div className="min-h-screen flex flex-col lg:flex-row" style={{background:C.canvas,fontFamily:sans}}>
     <div className="lg:hidden relative overflow-hidden px-6 pt-10 pb-32 sm:px-10 sm:pt-14 sm:pb-44"
       style={{backgroundImage:`linear-gradient(180deg, rgba(4,31,59,0.94) 0%, rgba(4,31,59,0.8) 50%, rgba(4,31,59,0.15) 100%), url(/hospital.jpg)`,backgroundSize:"cover",backgroundPosition:"62% 80%"}}>
@@ -569,7 +569,7 @@ function LoginPage({onSignIn,onPasskey}){
           {error&&<div className="flex items-center gap-2 p-3 rounded-lg" style={{background:C.red50,border:`1px solid #F5C6C0`}}>
             <XCircle size={15} style={{color:C.red}}/><span style={{fontSize:12.5,color:"#8A1C13"}}>{error}</span></div>}
           <Button size="lg" full onClick={go} disabled={busy} icon={busy?RefreshCw:undefined}>{busy?"Signing in…":"Sign in"}</Button>
-          {passkeySupported()&&hasLocalPasskey()&&<Button size="lg" full variant="secondary" onClick={goFace} disabled={busy} icon={ScanFace}>Sign in with Face ID</Button>}
+          {passkeySupported()&&<Button size="lg" full variant="secondary" onClick={goFace} disabled={busy} icon={ScanFace}>Sign in with Face ID</Button>}
           <div className="flex items-center justify-between pt-1">
             <button type="button" onClick={()=>setForgot(f=>!f)} aria-expanded={forgot} style={{fontSize:13,color:C.blue,fontWeight:600}}>Forgot password</button>
             <span className="flex items-center gap-1.5" style={{fontSize:11.5,color:C.faint}}><Lock size={11}/> SSO enabled</span></div>
