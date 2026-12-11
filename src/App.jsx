@@ -657,7 +657,7 @@ function Dashboard({equipment,tickets,activity,user,session,onOpen,onStart,loadi
   return <div>
     <PageHead eyebrow={fmtDate(todayStr())} title={`Good morning, ${user.name.split(" ")[0]}`}
       desc={s.pending>0?`${s.pending} ${s.pending===1?"asset needs":"assets need"} a daily inspection before use.`:"Every asset has been inspected for this shift."}
-      action={<div className="flex gap-2"><Button variant="secondary" size="sm" icon={Download} disabled={loading||!equipment.length} onClick={()=>exportEquipmentCsv(equipment,"dris-equipment")}>Export</Button>
+      action={<div className="flex gap-2"><Button variant="secondary" size="sm" icon={Download} disabled={loading} onClick={()=>window.print()}>Export</Button>
         <Button size="sm" icon={ClipboardCheck} onClick={()=>setPage("inspection")}>Start inspection</Button></div>}/>
     <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-3 mb-6">
       {cards.map((c,i)=><StatCard key={c.label} {...c} delay={i*45} loading={loading}/>)}</div>
@@ -720,7 +720,7 @@ function EquipmentPage({kind,equipment,session,onOpen,onStart,loading}){
     <PageHead crumbs={["Assets",kind==="Portable"?"Portable X-Ray":"X-Ray Rooms"]}
       eyebrow={kind==="Portable"?"Mobile fleet":"Fixed installations"} title={kind==="Portable"?"Portable X-Ray machines":"X-Ray rooms"}
       desc={`${list.length} registered assets · ${list.filter(e=>e.status==="Available").length} available now`}
-      action={<Button variant="secondary" size="sm" icon={Download} disabled={loading||!shown.length} onClick={()=>exportEquipmentCsv(shown,kind==="Portable"?"portable-xray-register":"xray-rooms-register")}>Export register</Button>}/>
+      action={<Button variant="secondary" size="sm" icon={Download} disabled={loading} onClick={()=>window.print()}>Export register</Button>}/>
     <div className="flex flex-wrap items-center gap-3 mb-5">
       <div className="relative flex-1 min-w-0" style={{maxWidth:280}}><Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2" style={{color:C.faint}}/>
         <input value={q} onChange={e=>setQ(e.target.value)} placeholder="Filter by name, tag or ward" style={{...inputStyle,paddingLeft:33,height:36}}/></div>
