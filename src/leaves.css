@@ -2,17 +2,17 @@
 .lv-heading { display:flex; justify-content:space-between; align-items:center; gap:20px; margin-bottom:24px; }
 .lv-heading h1 { font-size:27px; font-weight:700; letter-spacing:-.025em; }
 .lv-heading p:not(.lv-eyebrow), .lv-hint { color:#64798f; font-size:13px; line-height:1.6; }
-.lv-eyebrow { font-size:10px; font-weight:700; letter-spacing:.13em; color:#0a66c2; margin-bottom:5px; }
+.lv-eyebrow { font-size:10px; font-weight:700; letter-spacing:.13em; color:var(--accent,#0a66c2); margin-bottom:5px; }
 .lv-button { display:inline-flex; align-items:center; justify-content:center; gap:7px; border:1px solid #e2e9f2; border-radius:8px; padding:8px 12px; background:white; color:#35506b; font-size:13px; font-weight:600; cursor:pointer; white-space:nowrap; }
 .lv-button:hover { background:#edf2f8; }
-.lv-button.primary { background:#0a66c2; color:white; border-color:#0a66c2; }
-.lv-button.primary:hover { background:#0857a6; }
+.lv-button.primary { background:var(--accent,#0a66c2); color:white; border-color:var(--accent,#0a66c2); }
+.lv-button.primary:hover { background:var(--accent-deep,#0857a6); }
 .lv-button.danger { color:#b42318; border-color:#f4c8c4; background:#fff7f6; }
 .lv-button:disabled, .lv-icon:disabled { opacity:.5; cursor:not-allowed; }
-.leaves button:focus-visible, .leave-dialog button:focus-visible { outline:3px solid #80b8ed; outline-offset:2px; }
+.leaves button:focus-visible, .leave-dialog button:focus-visible { outline:3px solid var(--accent-100,#80b8ed); outline-offset:2px; }
 .lv-tabs { display:flex; gap:6px; border-bottom:1px solid #e2e9f2; margin-bottom:20px; }
 .lv-tabs button { padding:12px 16px; font-weight:600; font-size:13px; color:#64798f; border-bottom:3px solid transparent; }
-.lv-tabs button[aria-selected=true] { color:#0a66c2; border-color:#0a66c2; }
+.lv-tabs button[aria-selected=true] { color:var(--accent,#0a66c2); border-color:var(--accent,#0a66c2); }
 .lv-card { background:white; border:1px solid #e2e9f2; border-radius:12px; box-shadow:0 1px 2px #0d1f330a; }
 .lv-stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; margin-bottom:18px; }
 .lv-stats .lv-card { padding:18px; display:flex; flex-direction:column; gap:4px; }
@@ -23,7 +23,7 @@
 .lv-toolbar h2 { font-size:18px; font-weight:700; margin:0 6px; }
 .lv-toolbar input { flex:1; min-width:180px; }
 .lv-toolbar input, .lv-toolbar select, .lv-form input, .lv-form select, .lv-form textarea { border:1px solid #cedae8; background:white; color:#0d1f33; padding:9px 11px; font-size:13px; border-radius:8px; outline:none; }
-.lv-toolbar input:focus, .lv-toolbar select:focus, .lv-form input:focus, .lv-form select:focus, .lv-form textarea:focus { border-color:#0a66c2; box-shadow:0 0 0 3px #ebf3fc; }
+.lv-toolbar input:focus, .lv-toolbar select:focus, .lv-form input:focus, .lv-form select:focus, .lv-form textarea:focus { border-color:var(--accent,#0a66c2); box-shadow:0 0 0 3px var(--accent-50,#ebf3fc); }
 .lv-table-wrap { overflow:auto; }
 .lv-table { width:100%; border-collapse:collapse; text-align:left; font-size:13px; }
 .lv-table th { padding:12px 16px; background:#f8fafc; color:#64798f; font-size:11px; text-transform:uppercase; letter-spacing:.04em; font-weight:600; }
@@ -32,7 +32,7 @@
 .lv-table small, .lv-day-detail small { display:block; color:#64798f; font-size:11px; margin-top:4px; }
 .lv-nowrap { white-space:nowrap; }
 .lv-note { white-space:pre-wrap; overflow-wrap:anywhere; max-width:280px; min-width:130px; font-size:12px; line-height:1.6; margin-top:6px; }
-.lv-table summary { cursor:pointer; color:#0a66c2; font-size:11px; margin-top:5px; }
+.lv-table summary { cursor:pointer; color:var(--accent,#0a66c2); font-size:11px; margin-top:5px; }
 .lv-badge { display:inline-flex; padding:4px 9px; border-radius:20px; font-size:11px; font-weight:600; }
 .lv-badge.pending { color:#b15c09; background:#fdf2e3; }
 .lv-badge.approved { color:#13804a; background:#e6f4ec; }
@@ -51,15 +51,15 @@
 .lv-weekday { padding:12px 3px; text-align:center; font-size:11px; font-weight:600; color:#64798f; background:#f8fafc; }
 .lv-day { text-align:left; min-height:104px; padding:8px; border-top:1px solid #e2e9f2; border-right:1px solid #edf2f8; display:flex; flex-direction:column; gap:4px; min-width:0; }
 .lv-day:hover { background:#f4f7fb; }
-.lv-day.selected { background:#ebf3fc; box-shadow:inset 0 0 0 2px #0a66c2; }
+.lv-day.selected { background:var(--accent-50,#ebf3fc); box-shadow:inset 0 0 0 2px var(--accent,#0a66c2); }
 .lv-day.blank { background:#fafbfd; }
 .lv-day-number { font-size:12px; font-weight:600; }
-.lv-day.today .lv-day-number { color:#0a66c2; font-weight:800; text-decoration:underline; }
+.lv-day.today .lv-day-number { color:var(--accent,#0a66c2); font-weight:800; text-decoration:underline; }
 .lv-calendar-person { font-size:10px; padding:3px 4px; background:#e6f4ec; color:#11653c; border-radius:4px; width:100%; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
 .lv-day small { color:#64798f; font-size:10px; }
 .lv-mobile-count { display:none; }
 .lv-day-detail { padding:20px; font-size:13px; }
-.lv-day-detail svg { color:#0a66c2; margin-bottom:14px; }
+.lv-day-detail svg { color:var(--accent,#0a66c2); margin-bottom:14px; }
 .lv-day-detail h2 { font-size:17px; font-weight:700; margin-bottom:5px; }
 .lv-day-detail p { color:#64798f; }
 .lv-day-detail li { padding:14px 0; border-top:1px solid #e2e9f2; }
@@ -74,7 +74,7 @@
 .lv-form input, .lv-form select, .lv-form textarea { width:100%; font-weight:400; }
 .lv-form-row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
 .lv-form footer { display:flex; justify-content:flex-end; gap:10px; border-top:1px solid #e2e9f2; padding-top:18px; margin-top:4px; }
-.lv-duration { display:flex; flex-wrap:wrap; align-items:center; gap:8px; background:#ebf3fc; color:#0857a6; padding:12px; border-radius:8px; }
+.lv-duration { display:flex; flex-wrap:wrap; align-items:center; gap:8px; background:var(--accent-50,#ebf3fc); color:var(--accent-deep,#0857a6); padding:12px; border-radius:8px; }
 .lv-duration small { width:100%; color:#64798f; font-size:11px; }
 @media(max-width:1100px) { .lv-calendar-layout { grid-template-columns:1fr; } }
 @media(max-width:600px) { .lv-heading { align-items:flex-start; flex-direction:column; gap:14px; } .lv-heading h1 { font-size:24px; } .lv-tabs { gap:0; } .lv-tabs button { padding:10px 11px; font-size:12px; } .lv-stats { gap:8px; } .lv-stats .lv-card { padding:12px; } .lv-stats strong { font-size:24px; } .lv-stats small { font-size:10px; } .lv-day { min-height:68px; padding:6px 4px; } .lv-calendar-person, .lv-day small { display:none; } .lv-mobile-count { display:block; color:#13804a; font-size:9px; } .lv-form { padding:18px; } .lv-form-row { grid-template-columns:1fr; } }
@@ -98,12 +98,12 @@ html.dark .leaves, html.dark .leave-dialog { color:#E6EDF5; }
 html.dark .lv-card, html.dark .lv-button, html.dark .leave-dialog, html.dark .lv-toolbar input, html.dark .lv-toolbar select, html.dark .lv-form input, html.dark .lv-form select, html.dark .lv-form textarea { background:#132235; border-color:#223650; color:#E6EDF5; }
 html.dark .lv-button { color:#B8C7D7; }
 html.dark .lv-button:hover, html.dark .lv-day:hover { background:#1A2C42; }
-html.dark .lv-button.primary { background:#3D8FE6; border-color:#3D8FE6; color:#fff; }
+html.dark .lv-button.primary { background:var(--accent,#3D8FE6); border-color:var(--accent,#3D8FE6); color:#fff; }
 html.dark .lv-button.danger { background:#3D1714; border-color:#5C2420; color:#F0685C; }
 html.dark .lv-tabs, html.dark .lv-table td, html.dark .lv-day, html.dark .lv-swap { border-color:#223650; }
 html.dark .lv-table th, html.dark .lv-weekday, html.dark .lv-day.blank { background:#1A2C42; color:#8DA0B5; }
-html.dark .lv-tabs button[aria-selected=true], html.dark .lv-eyebrow, html.dark .lv-table summary { color:#3D8FE6; border-color:#3D8FE6; }
-html.dark .lv-day.selected { background:#12304F; }
+html.dark .lv-tabs button[aria-selected=true], html.dark .lv-eyebrow, html.dark .lv-table summary { color:var(--accent,#3D8FE6); border-color:var(--accent,#3D8FE6); }
+html.dark .lv-day.selected { background:var(--accent-50,#12304F); }
 html.dark .lv-badge.pending { color:#F0A040; background:#3A2810; }
 html.dark .lv-badge.approved, html.dark .lv-notice, html.dark .lv-calendar-person { color:#3CC17E; background:#0F3324; }
 html.dark .lv-badge.rejected, html.dark .lv-error { color:#F0685C; background:#3D1714; }
@@ -114,4 +114,5 @@ html.dark .lv-slot-badge.short { background:#0F3324; color:#BBF7D0; }
 html.dark .lv-slot-dates { color:#93C5FD; }
 html.dark .lv-slot-mark { color:#1D4ED8; }
 html.dark .lv-slot { background:#1A2C42; border-color:#2E4662; }
-html.dark .lv-slot.selected { border-color:#3D8FE6; box-shadow:0 0 0 2px #183C62; }
+html.dark .lv-slot.selected { border-color:var(--accent,#3D8FE6); box-shadow:0 0 0 2px #183C62; }
+.leave-dialog{zoom:var(--text-zoom,1)}

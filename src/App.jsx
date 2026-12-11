@@ -7,7 +7,7 @@ import {
   Send, Menu, FileText, Filter, Building2, Lock, Command, ChevronsUpDown,
   ChevronUp, ChevronDown, ArrowUpRight, ArrowDownRight, MoreVertical,
   Download, History, MapPin, Timer, Battery, LayoutGrid, List, Check,
-  Circle, Info, RefreshCw, CornerDownLeft, Sun, Moon, Camera,
+  Circle, Info, RefreshCw, CornerDownLeft, Sun, Moon, Camera, Fingerprint, ScanFace,
 } from "lucide-react";
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
@@ -21,6 +21,8 @@ import UserActions from "./UserActions.jsx";
 import Notifications from "./Notifications.jsx";
 import { PhotoPicker, TicketPhotoGallery } from "./TicketPhotos.jsx";
 import Distribution from "./Distribution.jsx";
+import Preferences from "./Preferences.jsx";
+import { accentPalette, textZoom, passkeySupported, loginWithPasskey } from "./device.js";
 import { canManageUsers, canManageTickets, canSeeAllInspections } from "../shared/users.js";
 
 /* Download equipment rows as an Excel-friendly CSV file */
@@ -67,6 +69,8 @@ const C = DARK_MODE ? DARK : {
   green:"#13804A", green50:"#E6F4EC", amber:"#B15C09", amber50:"#FDF2E3",
   red:"#B42318", red50:"#FDECEA", grey:"#7C8EA0", grey50:"#EEF2F6",
 };
+Object.assign(C, accentPalette(DARK_MODE));
+const ZOOM = textZoom();
 const E = {
   e1:"0 1px 2px rgba(13,31,51,.06)",
   e2:"0 2px 6px rgba(13,31,51,.07), 0 1px 2px rgba(13,31,51,.04)",
@@ -213,7 +217,7 @@ function Modal({open,onClose,title,subtitle,children,footer,width="max-w-lg",ico
   if(!open) return null;
   return <div className="fixed inset-0 z-50 flex items-center justify-center p-4"
     style={{background:"rgba(13,31,51,.5)",backdropFilter:"blur(3px)",animation:`fadeIn .2s ${EASE}`}} onClick={onClose}>
-    <div className={`w-full ${width} rounded-2xl overflow-hidden`} style={{background:C.paper,boxShadow:E.e4,animation:`modalIn .32s ${EASE}`}} onClick={e=>e.stopPropagation()}>
+    <div className={`w-full ${width} rounded-2xl overflow-hidden`} style={{background:C.paper,boxShadow:E.e4,animation:`modalIn .32s ${EASE}`,zoom:ZOOM}} onClick={e=>e.stopPropagation()}>
       <div className="flex items-start gap-3 px-6 py-4" style={{borderBottom:`1px solid ${C.line}`}}>
         {Icon&&<div className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0" style={{background:C.blue50}}><Icon size={18} style={{color:C.blue}}/></div>}
         <div className="flex-1 min-w-0">
@@ -473,6 +477,8 @@ function Topbar({user,setUser,session,equipment,tickets,setPage,onEndSession,onM
               {user.badge&&<div style={{fontSize:11,fontFamily:mono,color:C.faint,marginTop:1}}>Badge {user.badge}</div>}</div></div>
           <button onClick={()=>{setMenu(false);setPwDone(false);setPwOpen(true);}} className="w-full flex items-center gap-2.5 px-4 py-3" style={{color:C.ink,fontSize:13,fontWeight:600,borderBottom:`1px solid ${C.line}`}}>
             <SettingsIcon size={15}/> Change password</button>
+          <button onClick={()=>{setMenu(false);setPage("settings");}} className="w-full flex items-center gap-2.5 px-4 py-3" style={{color:C.ink,fontSize:13,fontWeight:600,borderBottom:`1px solid ${C.line}`}}>
+            <Fingerprint size={15}/> Display, Face ID & alerts</button>
           <button onClick={onLogout} className="w-full flex items-center gap-2.5 px-4 py-3" style={{color:C.red,fontSize:13,fontWeight:600}}>
             <LogOut size={15}/> Sign out</button>
         </div></>}
@@ -486,13 +492,16 @@ function Topbar({user,setUser,session,equipment,tickets,setPage,onEndSession,onM
 
 
 
-function LoginPage({onSignIn}){
+function LoginPage({onSignIn,onPasskey}){
   const [username,setUsername]=useState("");
   const [password,setPassword]=useState("");
   const [busy,setBusy]=useState(false); const [error,setError]=useState(null); const [forgot,setForgot]=useState(false);
   const go=async()=>{ setBusy(true); setError(null);
     try{ await onSignIn(username.trim(),password); }
     catch(e){ setError(e.message||"Sign in failed"); setBusy(false); } };
+  const goFace=async()=>{ setBusy(true); setError(null);
+    try{ await onPasskey(); }
+    catch(e){ setError(e.status===401?"Face ID is not set up for an active account on this device. Sign in with your password, then set it up from your profile menu.":(e.message||"Sign in failed")); setBusy(false); } };
   return <div className="min-h-screen flex flex-col lg:flex-row" style={{background:C.canvas,fontFamily:sans}}>
     <div className="lg:hidden relative overflow-hidden px-6 pt-10 pb-32 sm:px-10 sm:pt-14 sm:pb-44"
       style={{backgroundImage:`linear-gradient(180deg, rgba(4,31,59,0.94) 0%, rgba(4,31,59,0.8) 50%, rgba(4,31,59,0.15) 100%), url(/hospital.jpg)`,backgroundSize:"cover",backgroundPosition:"62% 80%"}}>
@@ -550,6 +559,7 @@ function LoginPage({onSignIn}){
           {error&&<div className="flex items-center gap-2 p-3 rounded-lg" style={{background:C.red50,border:`1px solid #F5C6C0`}}>
             <XCircle size={15} style={{color:C.red}}/><span style={{fontSize:12.5,color:"#8A1C13"}}>{error}</span></div>}
           <Button size="lg" full onClick={go} disabled={busy} icon={busy?RefreshCw:undefined}>{busy?"Signing in…":"Sign in"}</Button>
+          {passkeySupported()&&<Button size="lg" full variant="secondary" onClick={goFace} disabled={busy} icon={ScanFace}>Sign in with Face ID</Button>}
           <div className="flex items-center justify-between pt-1">
             <button type="button" onClick={()=>setForgot(f=>!f)} aria-expanded={forgot} style={{fontSize:13,color:C.blue,fontWeight:600}}>Forgot password</button>
             <span className="flex items-center gap-1.5" style={{fontSize:11.5,color:C.faint}}><Lock size={11}/> SSO enabled</span></div>
@@ -1033,14 +1043,15 @@ function UsersPage({users,current,loading,onAdd,onUpdated}){
 /* ═══ SETTINGS PAGE ═══ */
 function SettingsPage({user}){
   const [notif,setNotif]=useState({inspection:true,tickets:true,ppm:true,qc:false});
-  const [tab,setTab]=useState("profile");
+  const [tab,setTab]=useState("display");
   const Toggle=({on,onClick})=><button onClick={onClick} className="relative rounded-full shrink-0"
     style={{width:40,height:23,background:on?C.blue:"#C3D0DE",transition:`background .24s ${EASE}`}}>
     <span className="absolute rounded-full bg-white" style={{width:19,height:19,top:2,left:on?19:2,boxShadow:"0 1px 3px rgba(0,0,0,.25)",transition:`left .24s ${EASE}`}}/></button>;
   return <div>
     <PageHead crumbs={["Administration","Settings"]} eyebrow="Preferences" title="Settings" desc="Manage your profile, alerts and session rules."/>
     <div className="mb-5"><Segmented value={tab} onChange={setTab} options={[
-      {value:"profile",label:"Profile"},{value:"notifications",label:"Notifications"},{value:"sessions",label:"Sessions"},{value:"about",label:"About"}]}/></div>
+      {value:"display",label:"Display"},{value:"profile",label:"Profile"},{value:"notifications",label:"Notifications"},{value:"sessions",label:"Sessions"},{value:"about",label:"About"}]}/></div>
+    {tab==="display"&&<Preferences C={C} dark={DARK_MODE}/>}
     <div className="max-w-3xl space-y-5">
       {tab==="profile"&&<Card className="p-5" style={{animation:`fadeRise .35s ${EASE}`}}>
         <div className="flex items-center gap-4 mb-5 pb-5" style={{borderBottom:`1px solid ${C.line}`}}>
@@ -1350,6 +1361,10 @@ export default function App(){
     const data=await api.login(username,password);
     setToken(data.token); setUser(data.user); setAuthed(true);
   };
+  const handlePasskey=async()=>{
+    const data=await loginWithPasskey();
+    setToken(data.token); setUser(data.user); setAuthed(true);
+  };
   const handleLogout=()=>{ setUsers([]); setActivity([]); setPage("dashboard"); setAddUserOpen(false); clearToken(); setUser(null); setAuthed(false); setEquipment([]); setTickets([]); setInspections([]); setSession(null); };
 
   const startSession=eq=>{ if(session){say("End your current session before starting another.","error");return;} setNfcFor(eq); };
@@ -1409,7 +1424,7 @@ export default function App(){
     <div className="flex flex-col items-center gap-4">
       <BrandMark size={52}/><div style={{fontSize:14,color:C.muted}}>Loading DRIS…</div></div></div>;
 
-  if(!authed||!user) return <LoginPage onSignIn={handleSignIn}/>;
+  if(!authed||!user) return <LoginPage onSignIn={handleSignIn} onPasskey={handlePasskey}/>;
 
   return <>
     <div className="flex h-screen overflow-hidden" style={{background:C.canvas,fontFamily:sans,color:C.ink}}>
@@ -1419,7 +1434,7 @@ export default function App(){
         <Topbar user={user} setUser={setUser} session={session} equipment={equipment} tickets={tickets} setPage={setPage}
           onEndSession={endSession} onMenu={()=>setNavOpen(true)} page={page}
           onSearch={()=>setPalette(true)} onLogout={handleLogout}/>
-        <main key={page} className="flex-1 overflow-y-auto px-4 lg:px-6 py-5 lg:py-6" style={{animation:`fadeRise .38s ${EASE}`}}>
+        <main key={page} className="flex-1 overflow-y-auto px-4 lg:px-6 py-5 lg:py-6" style={{animation:`fadeRise .38s ${EASE}`,zoom:ZOOM}}>
           {page==="dashboard"&&<Dashboard equipment={equipment} tickets={tickets} activity={activity} user={user} session={session} onOpen={setDrawer} onStart={startSession} loading={loading} setPage={setPage}/>}
           {page==="portable"&&<EquipmentPage kind="Portable" equipment={equipment} session={session} onOpen={setDrawer} onStart={startSession} loading={loading}/>}
           {page==="rooms"&&<EquipmentPage kind="Room" equipment={equipment} session={session} onOpen={setDrawer} onStart={startSession} loading={loading}/>}

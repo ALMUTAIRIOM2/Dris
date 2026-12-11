@@ -8,6 +8,7 @@ import {
   serverError, readBody, serializeTicket,
 } from '../_lib.js';
 import { canManageTickets } from '../../shared/users.js';
+import { notifyRoles } from '../_push.js';
 
 const MAX_PHOTOS = 6;
 const validPhoto = (p) => typeof p === 'string' && p.length <= 1000000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p);
@@ -80,6 +81,7 @@ export default async function handler(req, res) {
       await sql`INSERT INTO activity (who, what, kind)
         VALUES (${user.name}, ${'raised ' + id + ' for ' + (eq?.name || equipId) + '.'}, 'ticket')`;
 
+      await notifyRoles(sql, ['Supervisor', 'Manager', 'Operations'], { title: `New ticket ${id}`, body: `${eq?.name || equipId}: ${problem.trim().slice(0, 120)}` }, user.id);
       return created(res, { ticket: serializeTicket({ ...rows[0], comments: [], photos: photoIds }) });
     }
 

@@ -15,8 +15,8 @@ html, body, #root { height: 100%; margin: 0; }
 @keyframes ping { 75%, 100% { transform: scale(1.9); opacity: 0 } }
 @keyframes draw { from { stroke-dashoffset: 200 } to { stroke-dashoffset: 0 } }
 
-input:focus, select:focus, textarea:focus { border-color: #0A66C2 !important; box-shadow: 0 0 0 3px rgba(10,102,194,.13) }
-button:focus-visible, a:focus-visible { outline: 2px solid #0A66C2; outline-offset: 2px }
+input:focus, select:focus, textarea:focus { border-color: var(--accent,#0A66C2) !important; box-shadow: 0 0 0 3px rgba(10,102,194,.13) }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--accent,#0A66C2); outline-offset: 2px }
 
 ::-webkit-scrollbar { width: 9px; height: 9px }
 ::-webkit-scrollbar-track { background: transparent }

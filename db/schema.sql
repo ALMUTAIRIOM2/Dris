@@ -115,3 +115,26 @@ CREATE TABLE IF NOT EXISTS ticket_photos (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS ticket_photos_ticket ON ticket_photos(ticket_id);
+
+-- Phone notifications (Web Push subscriptions per device).
+CREATE TABLE IF NOT EXISTS push_subscriptions (
+  endpoint   TEXT PRIMARY KEY,
+  user_id    UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  p256dh     TEXT NOT NULL,
+  auth       TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS push_subscriptions_user ON push_subscriptions(user_id);
+
+-- Face ID / fingerprint sign-in (WebAuthn passkeys).
+CREATE TABLE IF NOT EXISTS user_passkeys (
+  id           TEXT PRIMARY KEY,
+  user_id      UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  public_key   TEXT NOT NULL,
+  alg          INTEGER NOT NULL,
+  sign_count   BIGINT NOT NULL DEFAULT 0,
+  device       TEXT NOT NULL DEFAULT '',
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+  last_used_at TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS user_passkeys_user ON user_passkeys(user_id);

@@ -36,6 +36,9 @@ export const api = {
   // auth
   login: (username, password) => request('/auth/login', { method: 'POST', body: { username, password } }),
   me: () => request('/auth/me'),
+  pushSubscribe: (subscription) => request('/auth/me', { method: 'POST', body: { subscription } }),
+  pushUnsubscribe: (endpoint) => request('/auth/me', { method: 'DELETE', body: { endpoint } }),
+  passkey: (payload) => request('/auth/passkey', { method: 'POST', body: payload }),
 
   // equipment
   equipment: () => request('/equipment'),

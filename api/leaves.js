@@ -1,5 +1,6 @@
 import { sql, requireAuth, readBody, ok, created, json, badRequest, forbidden, serverError } from './_lib.js';
-import { isReviewer, isGlobalReviewer, canSubmitLeave, hasLeaveAccess, LEAVE_EXCLUDED, slotOf, validateLeave, validDate, isUuid } from '../shared/leave.js';
+import { notifyUsers, notifyRoles } from './_push.js';
+import { REVIEW_ROLES, isReviewer, isGlobalReviewer, canSubmitLeave, hasLeaveAccess, LEAVE_EXCLUDED, slotOf, validateLeave, validDate, isUuid } from '../shared/leave.js';
 
 export function createLeaveHandler(db) {
   return async (req, res, tokenUser) => {
@@ -77,6 +78,7 @@ export function createLeaveHandler(db) {
           const [swap] = await db`
             INSERT INTO leave_swaps (requester_id, partner_id, requester_request_id, partner_request_id, give_half, take_half)
             VALUES (${user.id}, ${theirs.user_id}, ${myRequestId}, ${partnerRequestId}, ${giveHalf}, ${takeHalf}) RETURNING id, status`;
+          await notifyUsers(db, [theirs.user_id], { title: 'Vacation swap request', body: `${user.name} wants to swap two weeks of Long Vacation with you.` });
           return created(res, { swap });
         }
         if (input && input.reason == null) input.reason = '';
@@ -89,6 +91,7 @@ export function createLeaveHandler(db) {
           INSERT INTO department_leave_requests (user_id, type, slot_no, start_date, end_date, reason)
           VALUES (${user.id}, ${input.type}, ${input.slot}, ${startDate}::date, ${endDate}::date, ${input.reason.trim()})
           RETURNING id, status`;
+        await notifyRoles(db, REVIEW_ROLES, { title: 'New leave request', body: `${user.name} requested a ${input.type} (slot ${input.slot}).` }, user.id);
         return created(res, { request });
       }
       if (req.method === 'PATCH') {
@@ -135,6 +138,10 @@ export function createLeaveHandler(db) {
             rows = result.approved === 1 && result.changed === 4 ? [{ id: input.swapId, status: 'Approved' }] : [];
           } else return badRequest(res, 'Invalid action.');
           if (!rows.length) return json(res, 409, { error: 'This swap is no longer pending, the vacations changed, or it is outside your permissions. Refresh the list.' });
+          const [s] = await db`SELECT requester_id, partner_id FROM leave_swaps WHERE id = ${input.swapId}`;
+          if (action === 'accept') await notifyRoles(db, REVIEW_ROLES, { title: 'Vacation swap to approve', body: `${user.name} accepted a Long Vacation swap. It needs your approval.` });
+          else if (action === 'decline') await notifyUsers(db, [s.requester_id], { title: 'Swap declined', body: `${user.name} declined your vacation swap.` });
+          else if (action === 'approve' || action === 'reject') await notifyUsers(db, [s.requester_id, s.partner_id], { title: `Vacation swap ${action === 'approve' ? 'approved' : 'rejected'}`, body: action === 'approve' ? 'Your vacation dates have been updated.' : 'The supervisor rejected the swap.' });
           return ok(res, { swap: rows[0] });
         }
         if (!isUuid(input.id)) return badRequest(res, 'Invalid request ID.');
@@ -153,10 +160,11 @@ export function createLeaveHandler(db) {
             review_note = ${input.note.trim()}, reviewed_at = now()
             FROM users u WHERE l.user_id = u.id AND l.id = ${input.id} AND l.status = 'Pending'
               AND l.user_id <> ${user.id} AND NOT (lower(u.username) = ANY(${LEAVE_EXCLUDED}))
-            RETURNING l.id, l.status`;
+            RETURNING l.id, l.status, l.user_id`;
+          if (rows.length) await notifyUsers(db, [rows[0].user_id], { title: `Leave ${status.toLowerCase()}`, body: `Your leave request was ${status.toLowerCase()}${input.note.trim() ? `: ${input.note.trim().slice(0, 120)}` : '.'}` });
         }
         if (!rows.length) return json(res, 409, { error: 'This request is no longer pending or is outside your permissions. Refresh the list.' });
-        return ok(res, { request: rows[0] });
+        return ok(res, { request: { id: rows[0].id, status: rows[0].status } });
       }
       res.setHeader('Allow', 'GET, POST, PATCH');
       return json(res, 405, { error: 'Method not allowed' });
