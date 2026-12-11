@@ -18,6 +18,7 @@ import Leaves, { LeaveCountdown } from "./Leaves.jsx";
 import AddUser from "./AddUser.jsx";
 import ChangePassword from "./ChangePassword.jsx";
 import UserActions from "./UserActions.jsx";
+import Notifications from "./Notifications.jsx";
 import { canManageUsers, canManageTickets, canSeeAllInspections } from "../shared/users.js";
 
 /* Download equipment rows as an Excel-friendly CSV file */
@@ -422,7 +423,7 @@ function Sidebar({page,setPage,user,open,setOpen,counts,collapsed,setCollapsed})
     </aside>
   </>;
 }
-function Topbar({user,setUser,session,equipment,onEndSession,onMenu,page,onSearch,onLogout}){
+function Topbar({user,setUser,session,equipment,tickets,setPage,onEndSession,onMenu,page,onSearch,onLogout}){
   const [menu,setMenu]=useState(false); const [pwOpen,setPwOpen]=useState(false); const [pwDone,setPwDone]=useState(false); const nav=NAV.find(n=>n.key===page);
   return <header className="sticky top-0 z-20 flex items-center gap-2 px-3 lg:px-5 shrink-0"
     style={{height:61,background:"rgba(255,255,255,.86)",backdropFilter:"blur(12px)",borderBottom:`1px solid ${C.line}`}}>
@@ -438,8 +439,7 @@ function Topbar({user,setUser,session,equipment,onEndSession,onMenu,page,onSearc
     </button>
     <div className="flex-1 md:hidden"/>
     <SessionCapsule session={session} equipment={equipment} onEnd={onEndSession}/>
-    <button className="relative p-2 rounded-lg" style={{color:C.muted}}><Bell size={18}/>
-      <span className="absolute top-1.5 right-1.5 rounded-full flex items-center justify-center" style={{width:14,height:14,background:C.red,color:"#fff",fontSize:9,fontWeight:700,fontFamily:mono,border:`2px solid ${C.paper}`}}>2</span></button>
+    <Notifications user={user} equipment={equipment} tickets={tickets} onGo={setPage} colors={C}/>
     <div className="relative">
       <button onClick={()=>setMenu(!menu)} className="flex items-center gap-2 pl-1 pr-1.5 py-1 rounded-lg"
         onMouseEnter={e=>e.currentTarget.style.background=C.sunken} onMouseLeave={e=>e.currentTarget.style.background="transparent"}>
@@ -1393,7 +1393,7 @@ export default function App(){
       <Sidebar page={page} setPage={setPage} user={user} open={navOpen} setOpen={setNavOpen}
         counts={counts} collapsed={collapsed} setCollapsed={setCollapsed}/>
       <div className="flex-1 flex flex-col overflow-hidden">
-        <Topbar user={user} setUser={setUser} session={session} equipment={equipment}
+        <Topbar user={user} setUser={setUser} session={session} equipment={equipment} tickets={tickets} setPage={setPage}
           onEndSession={endSession} onMenu={()=>setNavOpen(true)} page={page}
           onSearch={()=>setPalette(true)} onLogout={handleLogout}/>
         <main key={page} className="flex-1 overflow-y-auto px-4 lg:px-6 py-5 lg:py-6" style={{animation:`fadeRise .38s ${EASE}`}}>
