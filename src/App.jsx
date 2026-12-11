@@ -425,7 +425,7 @@ function Topbar({user,setUser,session,equipment,onEndSession,onMenu,page,onSearc
             <Avatar name={user.name} size={38}/><div className="min-w-0">
               <div style={{fontSize:13.5,fontWeight:700,color:C.ink}}>{user.name}</div>
               <div style={{fontSize:12,color:C.muted}}>{user.department}</div>
-              <div style={{fontSize:11,fontFamily:mono,color:C.faint,marginTop:1}}>Badge {user.badge}</div></div></div>
+              {user.badge&&<div style={{fontSize:11,fontFamily:mono,color:C.faint,marginTop:1}}>Badge {user.badge}</div>}</div></div>
           <button onClick={()=>{setMenu(false);setPwDone(false);setPwOpen(true);}} className="w-full flex items-center gap-2.5 px-4 py-3" style={{color:C.ink,fontSize:13,fontWeight:600,borderBottom:`1px solid ${C.line}`}}>
             <SettingsIcon size={15}/> Change password</button>
           <button onClick={onLogout} className="w-full flex items-center gap-2.5 px-4 py-3" style={{color:C.red,fontSize:13,fontWeight:600}}>
@@ -1056,7 +1056,7 @@ function NfcModal({open,equip,user,onClose,onConfirm}){
       <div className="flex items-center gap-3 p-3.5 rounded-xl mb-4" style={{background:C.green50,border:`1px solid #C8E6D5`}}>
         <div className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0" style={{background:"#CFEBDC"}}><CheckCircle2 size={18} style={{color:C.green}}/></div>
         <div><div style={{fontSize:13.5,fontWeight:700,color:"#0C5C36"}}>Card recognised</div>
-          <div style={{fontSize:12.5,color:C.green}}>{user.name} · Badge {user.badge}</div></div></div>
+          <div style={{fontSize:12.5,color:C.green}}>{user.name}{user.badge&&` · Badge ${user.badge}`}</div></div></div>
       <div className="flex items-center gap-4 p-4 rounded-xl mb-4" style={{background:C.canvas,border:`1px solid ${C.line}`}}>
         <div className="relative shrink-0"><CountRing value={left} total={60} size={54}/>
           <span className="absolute inset-0 flex items-center justify-center" style={{fontFamily:mono,fontSize:15,fontWeight:700,color:left<=15?C.red:C.ink}}>{left}</span></div>
