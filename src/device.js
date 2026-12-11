@@ -13,7 +13,7 @@ export const ACCENTS = {
 export const textSize = () => (TEXT_SIZES[read('dris_text', 'normal')] ? read('dris_text', 'normal') : 'normal');
 export const accent = () => (ACCENTS[read('dris_accent', 'blue')] ? read('dris_accent', 'blue') : 'blue');
 export const textZoom = () => TEXT_SIZES[textSize()];
-export function setPref(key, value) { try { localStorage.setItem(key, value); } catch {} window.location.reload(); }
+export function setPref(key, value) { try { localStorage.setItem(key, value); } catch {} window.dispatchEvent(new Event('dris-prefs')); }
 // Accent colours as the app palette keys, plus CSS variables for stylesheet-based pages.
 export function accentPalette(dark) {
   const [blue, blueDeep, blue50, blue100] = ACCENTS[accent()][dark ? 'dark' : 'light'];

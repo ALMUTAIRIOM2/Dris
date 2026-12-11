@@ -50,9 +50,10 @@ function PortableXray({size=24,color="currentColor",strokeWidth=1.8,...rest}){
 
 /* ═══ TOKENS ═══ */
 const THEME_KEY = "dris_theme";
-const DARK_MODE = (() => { try { const t = localStorage.getItem(THEME_KEY); return t ? t === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches; } catch { return false; } })();
-if (typeof document !== "undefined") document.documentElement.classList.toggle("dark", DARK_MODE);
-const toggleTheme = () => { try { localStorage.setItem(THEME_KEY, DARK_MODE ? "light" : "dark"); } catch {} window.location.reload(); };
+const readDark = () => (() => { try { const t = localStorage.getItem(THEME_KEY); return t ? t === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches; } catch { return false; } })();
+let DARK_MODE = readDark();
+// Preferences apply live: save, then tell the app to recolour and re-render (no reload, same page).
+const toggleTheme = () => { try { localStorage.setItem(THEME_KEY, DARK_MODE ? "light" : "dark"); } catch {} window.dispatchEvent(new Event("dris-prefs")); };
 const DARK = {
   paper:"#132235", canvas:"#0B1726", sunken:"#1A2C42", line:"#223650", lineStrong:"#2E4662",
   ink:"#E6EDF5", ink2:"#B8C7D7", muted:"#8DA0B5", faint:"#62788F",
@@ -61,7 +62,7 @@ const DARK = {
   green:"#3CC17E", green50:"#0F3324", amber:"#F0A040", amber50:"#3A2810",
   red:"#F0685C", red50:"#3D1714", grey:"#94A6B8", grey50:"#1E2D3E",
 };
-const C = DARK_MODE ? DARK : {
+const LIGHT = {
   tip:"#0D1F33", paper:"#FFFFFF", canvas:"#F4F7FB", sunken:"#EDF2F8", line:"#E2E9F2", lineStrong:"#CEDAE8",
   ink:"#0D1F33", ink2:"#35506B", muted:"#64798F", faint:"#8FA2B5",
   rail:"#072F55", railTop:"#0A3D6B",
@@ -69,8 +70,23 @@ const C = DARK_MODE ? DARK : {
   green:"#13804A", green50:"#E6F4EC", amber:"#B15C09", amber50:"#FDF2E3",
   red:"#B42318", red50:"#FDECEA", grey:"#7C8EA0", grey50:"#EEF2F6",
 };
-Object.assign(C, accentPalette(DARK_MODE));
-const ZOOM = textZoom();
+const C = {};
+let ZOOM = 1;
+const STATUS = {};
+const inputStyle = {};
+function applyPrefs() {
+  DARK_MODE = readDark();
+  if (typeof document !== "undefined") document.documentElement.classList.toggle("dark", DARK_MODE);
+  Object.assign(C, DARK_MODE ? DARK : LIGHT, accentPalette(DARK_MODE));
+  ZOOM = textZoom();
+  Object.assign(STATUS, {
+    Available:{fg:C.green,bg:C.green50,dot:C.green}, "In Use":{fg:C.blue,bg:C.blue50,dot:C.blue},
+    Reserved:{fg:C.amber,bg:C.amber50,dot:C.amber}, Maintenance:{fg:C.red,bg:C.red50,dot:C.red},
+    Offline:{fg:C.grey,bg:C.grey50,dot:C.grey},
+  });
+  Object.assign(inputStyle, {fontFamily:sans,background:C.paper,border:`1px solid ${C.line}`,color:C.ink,borderRadius:8,
+    padding:"9px 11px",width:"100%",fontSize:13.5,outline:"none",transition:"all .18s cubic-bezier(.16,1,.3,1)"});
+}
 const E = {
   e1:"0 1px 2px rgba(13,31,51,.06)",
   e2:"0 2px 6px rgba(13,31,51,.07), 0 1px 2px rgba(13,31,51,.04)",
@@ -80,11 +96,6 @@ const E = {
 const EASE = "cubic-bezier(.16,1,.3,1)";
 const sans = "'IBM Plex Sans', system-ui, sans-serif";
 const mono = "'IBM Plex Mono', ui-monospace, monospace";
-const STATUS = {
-  Available:{fg:C.green,bg:C.green50,dot:C.green}, "In Use":{fg:C.blue,bg:C.blue50,dot:C.blue},
-  Reserved:{fg:C.amber,bg:C.amber50,dot:C.amber}, Maintenance:{fg:C.red,bg:C.red50,dot:C.red},
-  Offline:{fg:C.grey,bg:C.grey50,dot:C.grey},
-};
 const LEVEL = { Technologist:1, Supervisor:2, Manager:3, Operations:4 };
 const atLeast = (u,r) => LEVEL[u.role] >= LEVEL[r];
 const ROLES = ["Technologist","Supervisor","Manager","Operations"];
@@ -162,8 +173,7 @@ function Tip({label,children,side="top"}){
       style={{background:C.tip,color:"#fff",fontSize:11.5,fontWeight:500,boxShadow:E.e3,animation:`fadeIn .14s ${EASE}`}}>{label}</span>}
   </span>;
 }
-const inputStyle={fontFamily:sans,background:C.paper,border:`1px solid ${C.line}`,color:C.ink,borderRadius:8,
-  padding:"9px 11px",width:"100%",fontSize:13.5,outline:"none",transition:`all .18s ${EASE}`};
+applyPrefs();
 function Field({label,children,hint,required}){
   return <label className="block">
     <span className="flex items-center gap-1 mb-1.5" style={{fontSize:11,fontWeight:700,color:C.muted,letterSpacing:".07em",textTransform:"uppercase"}}>
@@ -1295,6 +1305,8 @@ export default function App(){
   const [authed,setAuthed]=useState(!!getToken());
   const [user,setUser]=useState(null);
   const [page,setPage]=useState("dashboard");
+  const [,setPrefsVersion]=useState(0);
+  useEffect(()=>{ const h=()=>{ applyPrefs(); setPrefsVersion(v=>v+1); }; window.addEventListener("dris-prefs",h); return ()=>window.removeEventListener("dris-prefs",h); },[]);
   const [navOpen,setNavOpen]=useState(false);
   const [collapsed,setCollapsed]=useState(false);
   const [loading,setLoading]=useState(false);
