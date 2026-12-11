@@ -1,15 +1,16 @@
 import { sql, requireAuth, readBody, ok, created, json, badRequest, forbidden, serverError } from './_lib.js';
-import { isReviewer, isGlobalReviewer, validateLeave, validDate, isUuid } from '../shared/leave.js';
+import { isReviewer, isGlobalReviewer, canSubmitLeave, hasLeaveAccess, LEAVE_EXCLUDED, validateLeave, validDate, isUuid } from '../shared/leave.js';
 
 export function createLeaveHandler(db) {
   return async (req, res, tokenUser) => {
     res.setHeader('Cache-Control', 'no-store');
     try {
       // Resolve current access from the database, not potentially stale JWT claims.
-      const [user] = await db`SELECT id, name, role, department FROM users WHERE id = ${tokenUser.id} AND status = 'Active'`;
+      const [user] = await db`SELECT id, username, name, role, department FROM users WHERE id = ${tokenUser.id} AND status = 'Active'`;
       if (!user) return forbidden(res, 'Your account is not active.');
+      if (!hasLeaveAccess(user)) return forbidden(res, 'Leave management is not available for this account.');
       const global = isGlobalReviewer(user);
-      const deptReview = user.role === 'Supervisor' && Boolean(user.department?.trim());
+      const deptReview = false;
       if (req.method === 'GET') {
         const url = new URL(req.url, 'http://localhost');
         if (url.searchParams.get('view') === 'calendar') {
@@ -20,7 +21,7 @@ export function createLeaveHandler(db) {
           const entries = await db`
             SELECT l.id, l.user_id, u.name, u.department, l.start_date::text, l.end_date::text
             FROM department_leave_requests l JOIN users u ON u.id = l.user_id
-            WHERE l.status = 'Approved' AND l.start_date <= ${to}::date AND l.end_date >= ${from}::date
+            WHERE l.status = 'Approved' AND NOT (lower(u.username) = ANY(${LEAVE_EXCLUDED})) AND l.start_date <= ${to}::date AND l.end_date >= ${from}::date
               AND (${global} OR u.id = ${user.id} OR (${Boolean(user.department?.trim())} AND u.department = ${user.department}))
             ORDER BY l.start_date, u.name`;
           return ok(res, { entries });
@@ -30,11 +31,12 @@ export function createLeaveHandler(db) {
             (l.end_date - l.start_date + 1) AS days, l.reason, l.status, l.review_note,
             l.created_at, l.reviewed_at, l.cancelled_at, r.name AS reviewer_name
           FROM department_leave_requests l JOIN users u ON u.id = l.user_id LEFT JOIN users r ON r.id = l.reviewer_id
-          WHERE l.user_id = ${user.id} OR ${global} OR (${deptReview} AND u.department = ${user.department})
+          WHERE NOT (lower(u.username) = ANY(${LEAVE_EXCLUDED})) AND (l.user_id = ${user.id} OR ${global} OR (${deptReview} AND u.department = ${user.department}))
           ORDER BY l.created_at DESC`;
         return ok(res, { requests });
       }
       if (req.method === 'POST') {
+        if (!canSubmitLeave(user)) return forbidden(res, 'Only staff can submit leave requests.');
         const input = await readBody(req), error = validateLeave(input);
         if (error) return badRequest(res, error);
         const [request] = await db`
@@ -60,7 +62,7 @@ export function createLeaveHandler(db) {
           rows = await db`UPDATE department_leave_requests l SET status = ${status}, reviewer_id = ${user.id},
             review_note = ${input.note.trim()}, reviewed_at = now()
             FROM users u WHERE l.user_id = u.id AND l.id = ${input.id} AND l.status = 'Pending'
-              AND l.user_id <> ${user.id} AND (${global} OR (${deptReview} AND u.department = ${user.department}))
+              AND l.user_id <> ${user.id} AND NOT (lower(u.username) = ANY(${LEAVE_EXCLUDED}))
             RETURNING l.id, l.status`;
         }
         if (!rows.length) return json(res, 409, { error: 'This request is no longer pending or is outside your permissions. Refresh the list.' });

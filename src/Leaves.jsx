@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Calendar, Plus, RefreshCw, ChevronLeft, ChevronRight, Check, X, Download, Clock } from 'lucide-react';
 import { api } from './api.js';
-import { LEAVE_TYPES, isReviewer, canReview, calendarDays, validateLeave } from '../shared/leave.js';
+import { LEAVE_TYPES, isReviewer, canReview, canSubmitLeave, hasLeaveAccess, calendarDays, validateLeave } from '../shared/leave.js';
 import './leaves.css';
 
 const dateLabel = value => new Date(`${value}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
@@ -13,6 +13,11 @@ const monthBounds = month => {
 };
 
 export function LeaveCountdown({ user }) {
+  if (!hasLeaveAccess(user)) return null;
+  return <CountdownCard user={user}/>;
+}
+
+function CountdownCard({ user }) {
   const [rows, setRows] = useState(null), [now, setNow] = useState(Date.now());
   useEffect(() => { api.leaves().then(r => setRows(r.requests.filter(x => x.user_id === user.id && x.status === 'Approved'))).catch(() => setRows([])); }, [user.id]);
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 30000); return () => clearInterval(t); }, []);
@@ -48,7 +53,13 @@ function exportRequests(rows) {
 }
 
 export default function Leaves({ user }) {
-  const [tab, setTab] = useState('mine');
+  if (!hasLeaveAccess(user)) return <section className="leaves"><div className="lv-card lv-empty"><h2>Leave management is not available for this account.</h2></div></section>;
+  return <LeavesModule user={user}/>;
+}
+
+function LeavesModule({ user }) {
+  const submitter = canSubmitLeave(user);
+  const [tab, setTab] = useState(submitter ? 'mine' : 'approvals');
   const [requests, setRequests] = useState([]), [entries, setEntries] = useState([]);
   const [loading, setLoading] = useState(true), [error, setError] = useState(''), [notice, setNotice] = useState('');
   const [filter, setFilter] = useState('All'), [search, setSearch] = useState('');
@@ -74,7 +85,7 @@ export default function Leaves({ user }) {
   }, [tab, month]);
   useEffect(() => { load(); return () => { loadVersion.current++; }; }, [load]);
   const mine = requests.filter(row => row.user_id === user.id);
-  const reviewable = requests.filter(row => canReview(user, row));
+  const reviewable = isReviewer(user) ? requests.filter(row => canReview(user, row)) : requests;
   const base = tab === 'mine' ? mine : reviewable;
   const shown = base.filter(row => (filter === 'All' || row.status === filter) && `${row.name} ${row.department} ${row.type}`.toLowerCase().includes(search.toLowerCase()));
   const changeTab = next => { setTab(next); setFilter('All'); setSearch(''); setNotice(''); };
@@ -104,17 +115,17 @@ export default function Leaves({ user }) {
   const away = day => entries.filter(entry => entry.start_date <= day && entry.end_date >= day);
   return <section className="leaves">
     <header className="lv-heading"><div><p className="lv-eyebrow">TEAM & TIME OFF</p><h1>Leave management</h1><p>Request time off, follow decisions and plan department coverage.</p></div>
-      <button className="lv-button primary" onClick={() => open('request')}><Plus size={16}/> Request leave</button></header>
+      {submitter && <button className="lv-button primary" onClick={() => open('request')}><Plus size={16}/> Request leave</button>}</header>
     <div className="lv-tabs" role="tablist" aria-label="Leave sections">
-      <button role="tab" aria-selected={tab === 'mine'} onClick={() => changeTab('mine')}>My requests</button>
-      {isReviewer(user) && <button role="tab" aria-selected={tab === 'approvals'} onClick={() => changeTab('approvals')}>Approvals</button>}
+      {submitter && <button role="tab" aria-selected={tab === 'mine'} onClick={() => changeTab('mine')}>My requests</button>}
+      {!submitter && <button role="tab" aria-selected={tab === 'approvals'} onClick={() => changeTab('approvals')}>{isReviewer(user) ? 'Approvals' : 'All requests'}</button>}
       <button role="tab" aria-selected={tab === 'calendar'} onClick={() => changeTab('calendar')}>Team calendar</button>
     </div>
     {notice && <div className="lv-notice" role="status">{notice}</div>}
     {error && <div className="lv-error" role="alert">{error} <button className="lv-button" onClick={load}>Try again</button></div>}
     {tab !== 'calendar' && <>
-      <div className="lv-stats">{['Pending', 'Approved', 'Rejected'].map(status => <div className="lv-card" key={status}><span>{status}</span><strong>{loading || error ? '—' : base.filter(row => row.status === status).length}</strong><small>{tab === 'mine' ? 'Your requests' : 'Requests you can review'}</small></div>)}</div>
-      {tab === 'approvals' && <p className="lv-hint">{user.role === 'Supervisor' ? 'Requests from your department. Your own requests must be reviewed by another authorized reviewer.' : 'Requests across departments. You cannot approve or reject your own leave.'}</p>}
+      <div className="lv-stats">{['Pending', 'Approved', 'Rejected'].map(status => <div className="lv-card" key={status}><span>{status}</span><strong>{loading || error ? '—' : base.filter(row => row.status === status).length}</strong><small>{tab === 'mine' ? 'Your requests' : isReviewer(user) ? 'Requests you can review' : 'All requests (view only)'}</small></div>)}</div>
+      {tab === 'approvals' && <p className="lv-hint">{isReviewer(user) ? 'All staff requests. Only the supervisor can approve or reject.' : 'View only. Approvals are handled by the supervisor.'}</p>}
       <div className="lv-toolbar"><input aria-label="Search leave requests" placeholder="Search employee, department or type" value={search} onChange={event => setSearch(event.target.value)}/>
         <select aria-label="Filter by status" value={filter} onChange={event => setFilter(event.target.value)}>{['All', 'Pending', 'Approved', 'Rejected', 'Cancelled'].map(value => <option key={value}>{value}</option>)}</select>
         <button className="lv-button" disabled={loading} onClick={load}><RefreshCw size={15}/> Refresh</button>
@@ -133,7 +144,7 @@ export default function Leaves({ user }) {
     </>}
     {tab === 'calendar' && <>
       <div className="lv-toolbar"><button className="lv-button" aria-label="Previous month" disabled={month <= '2000-01'} onClick={() => moveMonth(-1)}><ChevronLeft size={16}/></button><h2>{new Date(`${from}T12:00:00Z`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })}</h2><button className="lv-button" aria-label="Next month" disabled={month >= '2100-12'} onClick={() => moveMonth(1)}><ChevronRight size={16}/></button><button className="lv-button" onClick={() => { setMonth(riyadhDate().slice(0, 7)); setSelectedDay(riyadhDate()); }}>Today</button><button className="lv-button" disabled={loading} onClick={load}><RefreshCw size={15}/> Refresh</button></div>
-      <p className="lv-hint">Approved leave only · {['Manager', 'Operations'].includes(user.role) ? 'All departments' : user.department || 'Your leave'} · Select a date to see everyone away.</p>
+      <p className="lv-hint">Approved leave only · {['Supervisor', 'Manager', 'Operations'].includes(user.role) ? 'All departments' : user.department || 'Your leave'} · Select a date to see everyone away.</p>
       {loading ? <div className="lv-card lv-empty" role="status">Loading calendar…</div> : !error && <div className="lv-calendar-layout"><div className="lv-card lv-calendar">{['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(day => <div className="lv-weekday" key={day}>{day}</div>)}
         {Array.from({ length: firstDay }, (_, index) => <div className="lv-day blank" key={`blank-${index}`}/>)}
         {days.map(day => { const people = away(day); return <button key={day} className={`lv-day ${selectedDay === day ? 'selected' : ''} ${day === riyadhDate() ? 'today' : ''}`} onClick={() => setSelectedDay(day)} aria-label={`${dateLabel(day)}, ${people.length} on leave`} aria-pressed={selectedDay === day}>

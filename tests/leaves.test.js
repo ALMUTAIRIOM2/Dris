@@ -73,24 +73,23 @@ test('simultaneous duplicate submissions yield exactly one request', async () =>
   assert.equal((await db.query('SELECT count(*)::int AS n FROM department_leave_requests')).rows[0].n, 1);
 });
 
-test('list access is owner-only for staff and department-scoped for supervisors', async () => {
+test('list access is owner-only for staff; supervisor and managers see all', async () => {
   await submit(); await submit(peer); await submit(otherStaff);
   assert.equal((await invoke(leaves, staff)).body.requests.length, 1);
-  assert.equal((await invoke(leaves, supervisor)).body.requests.length, 2);
-  assert.equal((await invoke(leaves, otherSupervisor)).body.requests.length, 1);
+  assert.equal((await invoke(leaves, supervisor)).body.requests.length, 3);
+  assert.equal((await invoke(leaves, otherSupervisor)).body.requests.length, 3);
   assert.equal((await invoke(leaves, manager)).body.requests.length, 3);
 });
 
-test('approval authorization prevents staff, other department and self-review', async () => {
+test('only supervisors approve; managers cannot submit or review', async () => {
   const id = (await submit()).body.request.id;
   assert.equal((await decide(peer, id, 'approve')).status, 403);
-  assert.equal((await decide(otherSupervisor, id, 'approve')).status, 409);
-  const own = (await submit(manager)).body.request.id;
-  assert.equal((await decide(manager, own, 'approve')).status, 409);
+  assert.equal((await submit(manager)).status, 403);
+  assert.equal((await decide(manager, id, 'approve')).status, 403);
   assert.equal((await decide(supervisor, id, 'approve', 'Approved note')).status, 200);
   const [row] = (await db.query('SELECT * FROM department_leave_requests WHERE id=$1', [id])).rows;
   assert.equal(row.status, 'Approved'); assert.equal(row.reviewer_id, supervisor.id); assert.ok(row.reviewed_at);
-  assert.equal((await decide(manager, id, 'reject', 'Late decision')).status, 409);
+  assert.equal((await decide(otherSupervisor, id, 'reject', 'Late decision')).status, 409);
   assert.equal((await decide(staff, id, 'cancel')).status, 409);
 });
 
@@ -102,11 +101,8 @@ test('current department and role override stale token claims', async () => {
   assert.equal((await decide(otherSupervisor, id, 'approve')).status, 200);
 });
 
-test('empty departments do not give supervisors access to other unassigned users', async () => {
-  await db.query("UPDATE users SET department='' WHERE id IN ($1,$2)", [staff.id, supervisor.id]);
-  const id = (await submit()).body.request.id;
-  assert.equal((await invoke(leaves, supervisor)).body.requests.length, 0);
-  assert.equal((await decide(supervisor, id, 'approve')).status, 409);
+test('supervisor cannot submit leave requests', async () => {
+  assert.equal((await submit(supervisor)).status, 403);
 });
 
 test('reject requires a note, and rejection releases overlapping dates', async () => {
@@ -127,7 +123,7 @@ test('team calendar shows only approved scoped absences, no type or private note
   const id = (await submit()).body.request.id;
   const otherId = (await submit(otherStaff)).body.request.id;
   await submit(peer);
-  await decide(supervisor, id, 'approve', 'Private review note'); await decide(manager, otherId, 'approve');
+  await decide(supervisor, id, 'approve', 'Private review note'); await decide(supervisor, otherId, 'approve');
   const url = '/api/leaves?view=calendar&from=2027-01-01&to=2027-01-31';
   const result = await invoke(leaves, peer, 'GET', null, url);
   assert.equal(result.body.entries.length, 1);

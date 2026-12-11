@@ -1,9 +1,12 @@
 export const LEAVE_TYPES = ['Long Leave', 'Short Leave'];
-export const REVIEW_ROLES = ['Supervisor', 'Manager', 'Operations'];
+// Leave module permissions: Supervisor approves/rejects; Manager and Operations view only; staff submit.
+export const REVIEW_ROLES = ['Supervisor'];
+export const LEAVE_EXCLUDED = ['omar.harbi', 'nadiyah.otaibi', 'faisal.zahrani', 'hadeel.qahtani', 'mohammed.aqeeli', 'khalid.enezi', 'sara.dosari'];
+export const hasLeaveAccess = user => Boolean(user?.username) && !LEAVE_EXCLUDED.includes(user.username.toLowerCase());
 export const isReviewer = user => REVIEW_ROLES.includes(user?.role);
-export const isGlobalReviewer = user => ['Manager', 'Operations'].includes(user?.role);
-export const canReview = (user, request) => isReviewer(user) && user.id !== request.user_id &&
-  (isGlobalReviewer(user) || (Boolean(user.department?.trim()) && user.department === request.department));
+export const isGlobalReviewer = user => ['Supervisor', 'Manager', 'Operations'].includes(user?.role);
+export const canSubmitLeave = user => user?.role === 'Technologist';
+export const canReview = (user, request) => isReviewer(user) && user.id !== request.user_id;
 export function validDate(value) {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const date = new Date(`${value}T00:00:00Z`);
