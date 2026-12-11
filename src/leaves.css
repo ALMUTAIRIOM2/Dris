@@ -116,3 +116,6 @@ html.dark .lv-slot-mark { color:#1D4ED8; }
 html.dark .lv-slot { background:#1A2C42; border-color:#2E4662; }
 html.dark .lv-slot.selected { border-color:var(--accent,#3D8FE6); box-shadow:0 0 0 2px #183C62; }
 .leave-dialog{zoom:var(--text-zoom,1)}
+
+.lv-rank{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:999px;font-size:10.5px;font-weight:700;background:#eef2f6;color:#475569;vertical-align:1px}.lv-rank.first{background:var(--accent-50,#e8f1fb);color:var(--accent-deep,#0b4f9c)}
+html.dark .lv-rank{background:#243244;color:#cbd5e1}html.dark .lv-rank.first{background:rgba(59,130,246,.18);color:#93c5fd}

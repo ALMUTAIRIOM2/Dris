@@ -5,6 +5,8 @@ import { LEAVE_TYPES, LEAVE_SLOTS, isReviewer, canReview, canSubmitLeave, hasLea
 import LeaveSwaps, { halfName } from './LeaveSwaps.jsx';
 import './leaves.css';
 
+const submittedLabel = value => { const d = new Date(value); return { day: d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Riyadh' }), time: d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Riyadh' }) }; };
+const ordinal = n => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'}`;
 const dateLabel = value => new Date(`${value}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 const riyadhDate = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Riyadh', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 const blankRequest = { type: LEAVE_TYPES[0], slot: 0, reason: '' };
@@ -91,6 +93,13 @@ function LeavesModule({ user }) {
   const mine = requests.filter(row => row.user_id === user.id);
   const reviewable = isReviewer(user) ? requests.filter(row => canReview(user, row)) : requests;
   const base = tab === 'mine' ? mine : reviewable;
+  const slotRank = {};
+  const slotCount = {};
+  [...requests].filter(row => row.slot_no && row.status === 'Pending').sort((a, b) => new Date(a.created_at) - new Date(b.created_at)).forEach(row => {
+    const key = `${row.type}|${row.slot_no}|${row.half || 0}`;
+    slotCount[key] = (slotCount[key] || 0) + 1; slotRank[row.id] = slotCount[key];
+  });
+  const rankOf = row => { const key = `${row.type}|${row.slot_no}|${row.half || 0}`; return slotCount[key] > 1 ? slotRank[row.id] : null; };
   const shown = base.filter(row => (filter === 'All' || row.status === filter) && `${row.name} ${row.department} ${row.type}`.toLowerCase().includes(search.toLowerCase()));
   const changeTab = next => { setTab(next); setFilter('All'); setSearch(''); setNotice(''); };
   const open = (action, row) => { setDialog({ action, row }); setForm(blankRequest); setNote(''); setFormError(''); if (action === 'request') { setBooked([]); api.leaveSlots().then(r => setBooked(r.booked)).catch(err => setFormError(err.message)); } };
@@ -137,10 +146,11 @@ function LeavesModule({ user }) {
         <button className="lv-button" disabled={loading || !!error || !shown.length} onClick={() => exportRequests(shown)}><Download size={15}/> Export CSV</button></div>
       <div className="lv-card lv-table-wrap">
         {loading ? <div className="lv-empty" role="status">Loading requests…</div> : error ? <div className="lv-empty">Requests could not be loaded.</div> : !shown.length ? <div className="lv-empty"><Calendar size={32}/><h2>{tab === 'mine' ? 'No leave requests' : 'No requests to review'}</h2><p>{tab === 'mine' ? 'Your submitted leave requests will appear here.' : 'Employee requests will appear here when they are submitted.'}</p></div> :
-          <table className="lv-table"><thead><tr>{['Employee', 'Leave', 'Dates', 'Days', 'Status', 'Review', ''].map((label, index) => <th key={index}>{label}</th>)}</tr></thead><tbody>{shown.map(row => <tr key={row.id}>
+          <table className="lv-table"><thead><tr>{['Employee', 'Leave', 'Dates', 'Submitted', 'Days', 'Status', 'Review', ''].map((label, index) => <th key={index}>{label}</th>)}</tr></thead><tbody>{shown.map(row => <tr key={row.id}>
             <td><strong>{row.name}</strong><small>{row.department || 'No department'}</small></td>
             <td>{row.type}{row.slot_no && <small className="lv-slot-line"><SlotBadge type={row.type} n={row.slot_no}/> Slot{row.half ? ` · ${halfName(row.half)}` : ''}</small>}{row.reason && <details><summary>Employee notes</summary><p className="lv-note">{row.reason}</p></details>}</td>
             <td className="lv-nowrap">{dateLabel(row.start_date)}<small>to {dateLabel(row.end_date)}</small></td>
+            <td className="lv-nowrap">{row.created_at ? <>{submittedLabel(row.created_at).day}<small>{submittedLabel(row.created_at).time}{rankOf(row) && <span className={`lv-rank ${rankOf(row) === 1 ? 'first' : ''}`} title={`${ordinal(rankOf(row))} to request this slot`}>{ordinal(rankOf(row))}</span>}</small></> : '—'}</td>
             <td>{row.days}<small>calendar</small></td><td><span className={`lv-badge ${row.status.toLowerCase()}`}>{row.status}</span></td>
             <td>{row.reviewer_name || '—'}{row.review_note && <p className="lv-note">{row.review_note}</p>}</td>
             <td>{row.status === 'Approved' && tab === 'mine' && row.type === 'Long Vacation' && !row.half && row.slot_no && <button className="lv-button" onClick={() => setSwapFor(row)}>Swap 2 weeks</button>}{row.status === 'Pending' && <div className="lv-actions">{row.user_id === user.id ? <button className="lv-button" onClick={() => open('cancel', row)}>Cancel request</button> : canReview(user, row) && <><button className="lv-button" onClick={() => open('approve', row)}><Check size={14}/> Approve</button><button className="lv-button danger" onClick={() => open('reject', row)}>Reject</button></>}</div>}</td>
