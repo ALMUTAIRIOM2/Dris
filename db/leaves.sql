@@ -1,7 +1,7 @@
 -- No employee records or sample requests are inserted by this migration.
 CREATE EXTENSION IF NOT EXISTS btree_gist;
 
-CREATE TABLE IF NOT EXISTS leave_requests (
+CREATE TABLE IF NOT EXISTS department_leave_requests (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id UUID NOT NULL REFERENCES users(id),
   type TEXT NOT NULL CHECK (type IN ('Annual','Mid-year','Sick','Emergency','Unpaid','Other')),
@@ -20,4 +20,4 @@ CREATE TABLE IF NOT EXISTS leave_requests (
     daterange(start_date, end_date, '[]') WITH &&
   ) WHERE (status IN ('Pending','Approved'))
 );
-CREATE INDEX IF NOT EXISTS idx_leave_requests_status_dates ON leave_requests(status, start_date, end_date);
+CREATE INDEX IF NOT EXISTS idx_department_leave_requests_status_dates ON department_leave_requests(status, start_date, end_date);

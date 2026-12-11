@@ -36,7 +36,7 @@ test('migrations create all tables, are repeatable and insert no accounts', asyn
   await migrate(); await migrate();
   assert.equal((await db.query('SELECT count(*)::int AS n FROM users')).rows[0].n, 0);
   const tables = (await db.query("SELECT tablename FROM pg_tables WHERE schemaname = 'public'")).rows.map(row => row.tablename);
-  for (const name of ['users', 'equipment', 'inspections', 'tickets', 'ticket_comments', 'sessions', 'activity', 'leave_requests']) assert.ok(tables.includes(name));
+  for (const name of ['users', 'equipment', 'inspections', 'tickets', 'ticket_comments', 'sessions', 'activity', 'department_leave_requests']) assert.ok(tables.includes(name));
 });
 
 test('unauthenticated and inactive accounts cannot access leave', async () => {
@@ -48,7 +48,7 @@ test('unauthenticated and inactive accounts cannot access leave', async () => {
 test('request uses authenticated owner and ignores supplied status/reviewer', async () => {
   const response = await submit(staff, { user_id: otherStaff.id, status: 'Approved', reviewer_id: manager.id });
   assert.equal(response.status, 201);
-  const [row] = (await db.query('SELECT * FROM leave_requests')).rows;
+  const [row] = (await db.query('SELECT * FROM department_leave_requests')).rows;
   assert.equal(row.user_id, staff.id); assert.equal(row.status, 'Pending'); assert.equal(row.reviewer_id, null);
 });
 
@@ -70,7 +70,7 @@ test('database prevents overlaps including shared boundary dates; adjacent leave
 test('simultaneous duplicate submissions yield exactly one request', async () => {
   const responses = await Promise.all([submit(), submit()]);
   assert.deepEqual(responses.map(row => row.status).sort(), [201, 409]);
-  assert.equal((await db.query('SELECT count(*)::int AS n FROM leave_requests')).rows[0].n, 1);
+  assert.equal((await db.query('SELECT count(*)::int AS n FROM department_leave_requests')).rows[0].n, 1);
 });
 
 test('list access is owner-only for staff and department-scoped for supervisors', async () => {
@@ -88,7 +88,7 @@ test('approval authorization prevents staff, other department and self-review', 
   const own = (await submit(manager)).body.request.id;
   assert.equal((await decide(manager, own, 'approve')).status, 409);
   assert.equal((await decide(supervisor, id, 'approve', 'Approved note')).status, 200);
-  const [row] = (await db.query('SELECT * FROM leave_requests WHERE id=$1', [id])).rows;
+  const [row] = (await db.query('SELECT * FROM department_leave_requests WHERE id=$1', [id])).rows;
   assert.equal(row.status, 'Approved'); assert.equal(row.reviewer_id, supervisor.id); assert.ok(row.reviewed_at);
   assert.equal((await decide(manager, id, 'reject', 'Late decision')).status, 409);
   assert.equal((await decide(staff, id, 'cancel')).status, 409);

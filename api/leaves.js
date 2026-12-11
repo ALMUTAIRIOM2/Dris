@@ -19,7 +19,7 @@ export function createLeaveHandler(db) {
           // Team calendar intentionally exposes only names and absence dates.
           const entries = await db`
             SELECT l.id, l.user_id, u.name, u.department, l.start_date::text, l.end_date::text
-            FROM leave_requests l JOIN users u ON u.id = l.user_id
+            FROM department_leave_requests l JOIN users u ON u.id = l.user_id
             WHERE l.status = 'Approved' AND l.start_date <= ${to}::date AND l.end_date >= ${from}::date
               AND (${global} OR u.id = ${user.id} OR (${Boolean(user.department?.trim())} AND u.department = ${user.department}))
             ORDER BY l.start_date, u.name`;
@@ -29,7 +29,7 @@ export function createLeaveHandler(db) {
           SELECT l.id, l.user_id, u.name, u.department, l.type, l.start_date::text, l.end_date::text,
             (l.end_date - l.start_date + 1) AS days, l.reason, l.status, l.review_note,
             l.created_at, l.reviewed_at, l.cancelled_at, r.name AS reviewer_name
-          FROM leave_requests l JOIN users u ON u.id = l.user_id LEFT JOIN users r ON r.id = l.reviewer_id
+          FROM department_leave_requests l JOIN users u ON u.id = l.user_id LEFT JOIN users r ON r.id = l.reviewer_id
           WHERE l.user_id = ${user.id} OR ${global} OR (${deptReview} AND u.department = ${user.department})
           ORDER BY l.created_at DESC`;
         return ok(res, { requests });
@@ -38,7 +38,7 @@ export function createLeaveHandler(db) {
         const input = await readBody(req), error = validateLeave(input);
         if (error) return badRequest(res, error);
         const [request] = await db`
-          INSERT INTO leave_requests (user_id, type, start_date, end_date, reason)
+          INSERT INTO department_leave_requests (user_id, type, start_date, end_date, reason)
           VALUES (${user.id}, ${input.type}, ${input.startDate}::date, ${input.endDate}::date, ${input.reason.trim()})
           RETURNING id, status`;
         return created(res, { request });
@@ -51,13 +51,13 @@ export function createLeaveHandler(db) {
         if (input.action === 'reject' && !input.note.trim()) return badRequest(res, 'Enter a reason for rejection.');
         let rows;
         if (input.action === 'cancel') {
-          rows = await db`UPDATE leave_requests SET status = 'Cancelled', cancelled_at = now()
+          rows = await db`UPDATE department_leave_requests SET status = 'Cancelled', cancelled_at = now()
             WHERE id = ${input.id} AND user_id = ${user.id} AND status = 'Pending' RETURNING id, status`;
         } else {
           if (!isReviewer(user)) return forbidden(res);
           const status = input.action === 'approve' ? 'Approved' : 'Rejected';
           // Authorization and Pending state checked in the UPDATE to prevent races.
-          rows = await db`UPDATE leave_requests l SET status = ${status}, reviewer_id = ${user.id},
+          rows = await db`UPDATE department_leave_requests l SET status = ${status}, reviewer_id = ${user.id},
             review_note = ${input.note.trim()}, reviewed_at = now()
             FROM users u WHERE l.user_id = u.id AND l.id = ${input.id} AND l.status = 'Pending'
               AND l.user_id <> ${user.id} AND (${global} OR (${deptReview} AND u.department = ${user.department}))

@@ -17,3 +17,5 @@ Dates count inclusive calendar days, including weekends. This feature does not c
 Browser checks: `npx playwright install chromium`, then `npm run test:ui`. An installed Chromium can be selected with `PLAYWRIGHT_CHROMIUM_EXECUTABLE`.
 
 Backend tests use an isolated in-memory PostgreSQL engine, including the real schema and exclusion constraint. Browser tests mock API responses and do not access production. No production migration or deployment is performed by these tests.
+
+The new feature uses `department_leave_requests`. Any legacy `leave_requests` table remains untouched.
