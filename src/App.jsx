@@ -99,6 +99,7 @@ const mono = "'IBM Plex Mono', ui-monospace, monospace";
 const LEVEL = { Technologist:1, Supervisor:2, Manager:3, Operations:4 };
 const atLeast = (u,r) => LEVEL[u.role] >= LEVEL[r];
 const ROLES = ["Technologist","Supervisor","Manager","Operations"];
+const greeting = () => { const h = Number(new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Riyadh",hour:"2-digit",hourCycle:"h23"}).format(new Date())); return h<12?"Good morning":h<17?"Good afternoon":"Good evening"; };
 const PORTABLE_Q = ["Is the equipment functioning properly?","Is the detector charged?","Are cleaning and disinfection supplies available?"];
 const ROOM_Q = ["Is the X-Ray room functioning properly?","Is the room free from any technical issues?","Are cleaning and disinfection supplies available?"];
 const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
@@ -465,7 +466,6 @@ function Topbar({user,setUser,session,equipment,tickets,setPage,onEndSession,onM
       onMouseEnter={e=>{e.currentTarget.style.borderColor=C.lineStrong;e.currentTarget.style.background=C.paper;}}
       onMouseLeave={e=>{e.currentTarget.style.borderColor=C.line;e.currentTarget.style.background=C.canvas;}}>
       <Search size={15} style={{color:C.faint}}/><span className="flex-1 text-left" style={{fontSize:13,color:C.faint}}>Search…</span>
-      <kbd className="flex items-center gap-0.5" style={{fontFamily:mono,fontSize:10.5,color:C.muted,background:C.paper,padding:"2px 5px",borderRadius:4,border:`1px solid ${C.line}`}}><Command size={9}/>K</kbd>
     </button>
     <div className="flex-1 md:hidden"/>
     <SessionCapsule session={session} equipment={equipment} onEnd={onEndSession}/>
@@ -695,7 +695,7 @@ function Dashboard({equipment,tickets,activity,user,session,onOpen,onStart,loadi
     {label:"Upcoming QC",value:s.qc,tone:C.ink,sub:"Next 14 days"},
   ];
   return <div>
-    <PageHead eyebrow={fmtDate(todayStr())} title={`Good morning, ${user.name.split(" ")[0]}`}
+    <PageHead eyebrow={fmtDate(todayStr())} title={`${greeting()}, ${user.name.split(" ")[0]}`}
       desc={s.pending>0?`${s.pending} ${s.pending===1?"asset needs":"assets need"} a daily inspection before use.`:"Every asset has been inspected for this shift."}
       action={<div className="flex gap-2"><Button variant="secondary" size="sm" icon={Download} disabled={loading} onClick={()=>window.print()}>Export</Button>
         {canInspect(user)&&<Button size="sm" icon={ClipboardCheck} onClick={()=>setPage("inspection")}>Start inspection</Button>}</div>}/>
