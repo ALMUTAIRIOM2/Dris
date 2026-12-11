@@ -444,11 +444,19 @@ function Topbar({user,setUser,session,equipment,onEndSession,onMenu,page,onSearc
 function LoginPage({onSignIn}){
   const [username,setUsername]=useState("");
   const [password,setPassword]=useState("");
-  const [busy,setBusy]=useState(false); const [error,setError]=useState(null);
+  const [busy,setBusy]=useState(false); const [error,setError]=useState(null); const [forgot,setForgot]=useState(false);
   const go=async()=>{ setBusy(true); setError(null);
     try{ await onSignIn(username.trim(),password); }
     catch(e){ setError(e.message||"Sign in failed"); setBusy(false); } };
-  return <div className="min-h-screen flex" style={{background:C.canvas,fontFamily:sans}}>
+  return <div className="min-h-screen flex flex-col lg:flex-row" style={{background:C.canvas,fontFamily:sans}}>
+    <div className="lg:hidden relative overflow-hidden px-6 pt-8 pb-7"
+      style={{backgroundImage:`linear-gradient(150deg, rgba(7,47,85,0.92) 0%, rgba(3,50,95,0.88) 55%, rgba(4,31,59,0.96) 100%), url(/hospital.jpg)`,backgroundSize:"cover",backgroundPosition:"center"}}>
+      <div className="flex items-center gap-3"><img src="/logo.png" alt="RadVision" style={{height:44,objectFit:"contain"}}/>
+        <div><div style={{fontFamily:mono,fontSize:18,fontWeight:700,color:"#fff",letterSpacing:".04em"}}>RadVision</div>
+          <div style={{fontSize:10.5,color:"rgba(255,255,255,.6)",letterSpacing:".12em",textTransform:"uppercase"}}>Inspect · Track · Improve</div></div></div>
+      <h1 className="mt-6" style={{fontSize:26,fontWeight:700,color:"#fff",lineHeight:1.18,letterSpacing:"-.02em"}}>Every machine accounted for, every shift.</h1>
+      <p className="mt-2" style={{fontSize:13,color:"rgba(255,255,255,.68)",lineHeight:1.55}}>Daily inspections, maintenance escalation and staff vacation planning across MNGHA facilities.</p>
+    </div>
     <div className="hidden lg:flex flex-col justify-between w-1/2 p-14 relative overflow-hidden"
       style={{backgroundImage:`linear-gradient(150deg, rgba(7,47,85,0.92) 0%, rgba(3,50,95,0.88) 55%, rgba(4,31,59,0.96) 100%), url(/hospital.jpg)`,
         backgroundSize:"cover",backgroundPosition:"center"}}>
@@ -498,8 +506,9 @@ function LoginPage({onSignIn}){
             <XCircle size={15} style={{color:C.red}}/><span style={{fontSize:12.5,color:"#8A1C13"}}>{error}</span></div>}
           <Button size="lg" full onClick={go} disabled={busy} icon={busy?RefreshCw:undefined}>{busy?"Signing in…":"Sign in"}</Button>
           <div className="flex items-center justify-between pt-1">
-            <button style={{fontSize:13,color:C.blue,fontWeight:600}}>Forgot password</button>
+            <button type="button" onClick={()=>setForgot(f=>!f)} aria-expanded={forgot} style={{fontSize:13,color:C.blue,fontWeight:600}}>Forgot password</button>
             <span className="flex items-center gap-1.5" style={{fontSize:11.5,color:C.faint}}><Lock size={11}/> SSO enabled</span></div>
+          {forgot&&<div role="status" className="rounded-lg px-3.5 py-3" style={{background:C.blue50,border:`1px solid ${C.line}`,fontSize:12.5,color:C.ink,lineHeight:1.5}}>Contact your supervisor or the system administrator to reset your password. After signing in, you can change it anytime from your profile menu.</div>}
         </div>
         <div className="mt-10 pt-5 flex items-center gap-3" style={{borderTop:`1px solid ${C.line}`}}>
           <img src="/mngha.png" alt="MNGHA" style={{height:28,objectFit:"contain",opacity:.45}}/>
