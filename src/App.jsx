@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import {
   LayoutDashboard, Truck, DoorOpen, ClipboardCheck, Wrench, BarChart3,
-  Users as UsersIcon, Settings as SettingsIcon, Bell, Search, LogOut,
+  Users as UsersIcon, Settings as SettingsIcon, Radiation, Bell, Search, LogOut,
   CheckCircle2, XCircle, AlertTriangle, Clock, Nfc, Activity, Plus,
   Calendar, ShieldCheck, X, ChevronRight, ChevronLeft, MessageSquare,
   Send, Menu, FileText, Filter, Building2, Lock, Command, ChevronsUpDown,
@@ -358,10 +358,10 @@ function Sidebar({page,setPage,user,open,setOpen,counts,collapsed,setCollapsed})
     <aside className={`fixed lg:static inset-y-0 left-0 z-40 flex flex-col ${open?"translate-x-0":"-translate-x-full lg:translate-x-0"}`}
       style={{width:W,background:`linear-gradient(180deg, ${C.railTop}, ${C.rail})`,transition:`all .3s ${EASE}`}}>
       <div className="flex items-center gap-2.5 px-4 shrink-0" style={{height:61,borderBottom:"1px solid rgba(255,255,255,.08)"}}>
-        <Logo size={34} light/>
+        <div className="flex items-center justify-center shrink-0 rounded-xl" style={{width:36,height:36,background:"rgba(255,255,255,.1)",border:"1px solid rgba(255,255,255,.14)"}}><Radiation size={20} color="#fff" strokeWidth={2}/></div>
         {!collapsed&&<div className="leading-tight min-w-0" style={{animation:`fadeIn .3s ${EASE}`}}>
-          <div style={{fontFamily:mono,fontSize:17,fontWeight:700,color:"#fff",letterSpacing:".1em"}}>DRIS</div>
-          <div style={{fontSize:9.5,color:"rgba(255,255,255,.55)",letterSpacing:".03em"}}>RADIOLOGY OPS</div></div>}
+          <div style={{fontSize:18,fontWeight:700,color:"#fff",letterSpacing:"normal"}}>DRIS</div>
+          <div className="truncate" style={{fontSize:11,color:"#BFDBFE",marginTop:2}}>Radiology Management System</div></div>}
       </div>
       <nav className="flex-1 px-2.5 py-3 overflow-y-auto">
         {groups.map(g=><div key={g} className="mb-3">
