@@ -11,7 +11,7 @@ process.env.JWT_SECRET = 'isolated-test-secret-not-for-deployment';
 const { createLeaveHandler, default: authenticatedLeaves } = await import('../api/leaves.js');
 const { createUsersHandler } = await import('../api/users/index.js');
 let db, sql, migrate, leaves, users, staff, peer, supervisor, otherSupervisor, manager, otherStaff;
-const request = (overrides = {}) => ({ type: 'Long Leave', startDate: '2027-01-10', endDate: '2027-01-12', reason: 'Private request note', ...overrides });
+const request = (overrides = {}) => ({ type: 'Long Vacation', slot: 1, reason: 'Private request note', ...overrides });
 const submit = async (user = staff, overrides) => invoke(leaves, user, 'POST', request(overrides));
 const decide = (user, id, action, note = '') => invoke(leaves, user, 'PATCH', { id, action, note });
 before(async () => {
@@ -53,8 +53,8 @@ test('request uses authenticated owner and ignores supplied status/reviewer', as
 });
 
 test('validates calendar dates, types, order and length', async () => {
-  for (const input of [{ startDate: '2027-02-29' }, { endDate: '2027-01-01' }, { type: 'Unknown' }, { reason: 123 }, { reason: 'x'.repeat(2001) }]) assert.equal((await submit(staff, input)).status, 400);
-  assert.equal(validateLeave(request({ startDate: '2028-02-29', endDate: '2028-03-01' })), null);
+  for (const input of [{ slot: 0 }, { slot: 26 }, { type: 'Short Vacation', slot: 28 }, { type: 'Annual' }, { type: 'Unknown' }, { reason: 123 }, { reason: 'x'.repeat(2001) }]) assert.equal((await submit(staff, input)).status, 400);
+  assert.equal(validateLeave(request({ type: 'Short Vacation', slot: 27 })), null);
   assert.equal(calendarDays('2028-02-29', '2028-03-01'), 2);
   assert.equal(calendarDays('2027-01-10', '2027-01-10'), 1);
 });
@@ -62,9 +62,17 @@ test('validates calendar dates, types, order and length', async () => {
 test('database prevents overlaps including shared boundary dates; adjacent leave is allowed', async () => {
   assert.equal((await submit()).status, 201);
   assert.equal((await submit()).status, 409);
-  assert.equal((await submit(staff, { startDate: '2027-01-12', endDate: '2027-01-15' })).status, 409);
-  assert.equal((await submit(staff, { startDate: '2027-01-13', endDate: '2027-01-15' })).status, 201);
+  assert.equal((await submit(staff, { type: 'Short Vacation', slot: 2 })).status, 409);
+  assert.equal((await submit(staff, { slot: 3 })).status, 201);
   assert.equal((await submit(peer)).status, 201);
+});
+
+test('an approved slot is booked for everyone; competing approvals cannot double-book', async () => {
+  const a = (await submit()).body.request.id, b = (await submit(peer)).body.request.id;
+  const results = await Promise.all([decide(supervisor, a, 'approve'), decide(supervisor, b, 'approve')]);
+  assert.deepEqual(results.map(x => x.status).sort(), [200, 409]);
+  assert.equal((await submit(otherStaff)).status, 409);
+  assert.deepEqual((await invoke(leaves, staff, 'GET', null, '/api/leaves?view=slots')).body.booked, [{ type: 'Long Vacation', slot_no: 1 }]);
 });
 
 test('simultaneous duplicate submissions yield exactly one request', async () => {
@@ -121,13 +129,13 @@ test('only owner can cancel pending requests; concurrent decisions cannot overwr
 
 test('team calendar shows only approved scoped absences, no type or private notes', async () => {
   const id = (await submit()).body.request.id;
-  const otherId = (await submit(otherStaff)).body.request.id;
+  const otherId = (await submit(otherStaff, { slot: 2 })).body.request.id;
   await submit(peer);
   await decide(supervisor, id, 'approve', 'Private review note'); await decide(supervisor, otherId, 'approve');
   const url = '/api/leaves?view=calendar&from=2027-01-01&to=2027-01-31';
   const result = await invoke(leaves, peer, 'GET', null, url);
   assert.equal(result.body.entries.length, 1);
-  assert.equal(result.body.entries[0].start_date, '2027-01-10');
+  assert.equal(result.body.entries[0].start_date, '2027-01-17');
   assert.deepEqual(Object.keys(result.body.entries[0]).sort(), ['id', 'user_id', 'name', 'department', 'start_date', 'end_date'].sort());
   assert.equal((await invoke(leaves, manager, 'GET', null, url)).body.entries.length, 2);
   assert.equal((await invoke(leaves, manager, 'GET', null, '/api/leaves?view=calendar&from=2027-01-01&to=2029-01-01')).status, 400);

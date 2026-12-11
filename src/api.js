@@ -58,6 +58,7 @@ export const api = {
   // leave requests
   leaves: () => request('/leaves'),
   leaveCalendar: (from, to) => request(`/leaves?view=calendar&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`),
+  leaveSlots: () => request('/leaves?view=slots'),
   requestLeave: (payload) => request('/leaves', { method: 'POST', body: payload }),
   reviewLeave: (id, action, note = '') => request('/leaves', { method: 'PATCH', body: { id, action, note } }),
   createUser: (payload) => request('/users', { method: 'POST', body: payload }),

@@ -1,5 +1,5 @@
 import { sql, requireAuth, readBody, ok, created, json, badRequest, forbidden, serverError } from './_lib.js';
-import { isReviewer, isGlobalReviewer, canSubmitLeave, hasLeaveAccess, LEAVE_EXCLUDED, validateLeave, validDate, isUuid } from '../shared/leave.js';
+import { isReviewer, isGlobalReviewer, canSubmitLeave, hasLeaveAccess, LEAVE_EXCLUDED, slotOf, validateLeave, validDate, isUuid } from '../shared/leave.js';
 
 export function createLeaveHandler(db) {
   return async (req, res, tokenUser) => {
@@ -13,6 +13,10 @@ export function createLeaveHandler(db) {
       const deptReview = false;
       if (req.method === 'GET') {
         const url = new URL(req.url, 'http://localhost');
+        if (url.searchParams.get('view') === 'slots') {
+          const booked = await db`SELECT type, slot_no FROM department_leave_requests WHERE status = 'Approved' AND slot_no IS NOT NULL`;
+          return ok(res, { booked });
+        }
         if (url.searchParams.get('view') === 'calendar') {
           const from = url.searchParams.get('from'), to = url.searchParams.get('to');
           if (!validDate(from) || !validDate(to) || to < from || (Date.parse(to) - Date.parse(from)) / 86400000 > 366)
@@ -27,7 +31,7 @@ export function createLeaveHandler(db) {
           return ok(res, { entries });
         }
         const requests = await db`
-          SELECT l.id, l.user_id, u.name, u.department, l.type, l.start_date::text, l.end_date::text,
+          SELECT l.id, l.user_id, u.name, u.department, l.type, l.slot_no, l.start_date::text, l.end_date::text,
             (l.end_date - l.start_date + 1) AS days, l.reason, l.status, l.review_note,
             l.created_at, l.reviewed_at, l.cancelled_at, r.name AS reviewer_name
           FROM department_leave_requests l JOIN users u ON u.id = l.user_id LEFT JOIN users r ON r.id = l.reviewer_id
@@ -37,11 +41,16 @@ export function createLeaveHandler(db) {
       }
       if (req.method === 'POST') {
         if (!canSubmitLeave(user)) return forbidden(res, 'Only staff can submit leave requests.');
-        const input = await readBody(req), error = validateLeave(input);
+        const input = await readBody(req);
+        if (input && input.reason == null) input.reason = '';
+        const error = validateLeave(input);
         if (error) return badRequest(res, error);
+        const [startDate, endDate] = slotOf(input.type, input.slot);
+        const [taken] = await db`SELECT 1 FROM department_leave_requests WHERE type = ${input.type} AND slot_no = ${input.slot} AND status = 'Approved'`;
+        if (taken) return json(res, 409, { error: 'This slot is already booked.' });
         const [request] = await db`
-          INSERT INTO department_leave_requests (user_id, type, start_date, end_date, reason)
-          VALUES (${user.id}, ${input.type}, ${input.startDate}::date, ${input.endDate}::date, ${input.reason.trim()})
+          INSERT INTO department_leave_requests (user_id, type, slot_no, start_date, end_date, reason)
+          VALUES (${user.id}, ${input.type}, ${input.slot}, ${startDate}::date, ${endDate}::date, ${input.reason.trim()})
           RETURNING id, status`;
         return created(res, { request });
       }
@@ -71,6 +80,7 @@ export function createLeaveHandler(db) {
       res.setHeader('Allow', 'GET, POST, PATCH');
       return json(res, 405, { error: 'Method not allowed' });
     } catch (error) {
+      if (error.code === '23505') return json(res, 409, { error: 'This slot is already booked.' });
       if (error.code === '23P01') return json(res, 409, { error: 'You already have a pending or approved request overlapping these dates.' });
       return serverError(res, error);
     }

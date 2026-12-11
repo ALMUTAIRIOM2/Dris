@@ -1,12 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Calendar, Plus, RefreshCw, ChevronLeft, ChevronRight, Check, X, Download, Clock } from 'lucide-react';
 import { api } from './api.js';
-import { LEAVE_TYPES, isReviewer, canReview, canSubmitLeave, hasLeaveAccess, calendarDays, validateLeave } from '../shared/leave.js';
+import { LEAVE_TYPES, LEAVE_SLOTS, isReviewer, canReview, canSubmitLeave, hasLeaveAccess, calendarDays, validateLeave } from '../shared/leave.js';
 import './leaves.css';
 
 const dateLabel = value => new Date(`${value}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 const riyadhDate = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Riyadh', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
-const blankRequest = { type: LEAVE_TYPES[0], startDate: '', endDate: '', reason: '' };
+const blankRequest = { type: LEAVE_TYPES[0], slot: 0, reason: '' };
 const monthBounds = month => {
   const [year, number] = month.split('-').map(Number);
   return { from: `${month}-01`, to: new Date(Date.UTC(year, number, 0)).toISOString().slice(0, 10) };
@@ -66,7 +66,7 @@ function LeavesModule({ user }) {
   const [month, setMonth] = useState(() => riyadhDate().slice(0, 7));
   const [selectedDay, setSelectedDay] = useState(() => riyadhDate());
   const [dialog, setDialog] = useState(null), [form, setForm] = useState(blankRequest), [note, setNote] = useState('');
-  const [saving, setSaving] = useState(false), [formError, setFormError] = useState('');
+  const [saving, setSaving] = useState(false), [formError, setFormError] = useState(''), [booked, setBooked] = useState([]);
   const loadVersion = useRef(0);
   const load = useCallback(async () => {
     const version = ++loadVersion.current;
@@ -89,7 +89,7 @@ function LeavesModule({ user }) {
   const base = tab === 'mine' ? mine : reviewable;
   const shown = base.filter(row => (filter === 'All' || row.status === filter) && `${row.name} ${row.department} ${row.type}`.toLowerCase().includes(search.toLowerCase()));
   const changeTab = next => { setTab(next); setFilter('All'); setSearch(''); setNotice(''); };
-  const open = (action, row) => { setDialog({ action, row }); setForm(blankRequest); setNote(''); setFormError(''); };
+  const open = (action, row) => { setDialog({ action, row }); setForm(blankRequest); setNote(''); setFormError(''); if (action === 'request') { setBooked([]); api.leaveSlots().then(r => setBooked(r.booked)).catch(err => setFormError(err.message)); } };
   const save = async event => {
     event.preventDefault();
     if (saving) return;
@@ -116,6 +116,7 @@ function LeavesModule({ user }) {
   return <section className="leaves">
     <header className="lv-heading"><div><p className="lv-eyebrow">TEAM & TIME OFF</p><h1>Leave management</h1><p>Request time off, follow decisions and plan department coverage.</p></div>
       {submitter && <button className="lv-button primary" onClick={() => open('request')}><Plus size={16}/> Request leave</button>}</header>
+    {submitter && <LeaveCountdown user={user}/>}
     <div className="lv-tabs" role="tablist" aria-label="Leave sections">
       {submitter && <button role="tab" aria-selected={tab === 'mine'} onClick={() => changeTab('mine')}>My requests</button>}
       {!submitter && <button role="tab" aria-selected={tab === 'approvals'} onClick={() => changeTab('approvals')}>{isReviewer(user) ? 'Approvals' : 'All requests'}</button>}
@@ -134,7 +135,7 @@ function LeavesModule({ user }) {
         {loading ? <div className="lv-empty" role="status">Loading requests…</div> : error ? <div className="lv-empty">Requests could not be loaded.</div> : !shown.length ? <div className="lv-empty"><Calendar size={32}/><h2>{tab === 'mine' ? 'No leave requests' : 'No requests to review'}</h2><p>{tab === 'mine' ? 'Your submitted leave requests will appear here.' : 'Employee requests will appear here when they are submitted.'}</p></div> :
           <table className="lv-table"><thead><tr>{['Employee', 'Leave', 'Dates', 'Days', 'Status', 'Review', ''].map((label, index) => <th key={index}>{label}</th>)}</tr></thead><tbody>{shown.map(row => <tr key={row.id}>
             <td><strong>{row.name}</strong><small>{row.department || 'No department'}</small></td>
-            <td>{row.type}{row.reason && <details><summary>Employee notes</summary><p className="lv-note">{row.reason}</p></details>}</td>
+            <td>{row.type}{row.slot_no && <small>Slot #{row.slot_no}</small>}{row.reason && <details><summary>Employee notes</summary><p className="lv-note">{row.reason}</p></details>}</td>
             <td className="lv-nowrap">{dateLabel(row.start_date)}<small>to {dateLabel(row.end_date)}</small></td>
             <td>{row.days}<small>calendar</small></td><td><span className={`lv-badge ${row.status.toLowerCase()}`}>{row.status}</span></td>
             <td>{row.reviewer_name || '—'}{row.review_note && <p className="lv-note">{row.review_note}</p>}</td>
@@ -153,9 +154,9 @@ function LeavesModule({ user }) {
     </>}
     {dialog && <Dialog title={dialog.action === 'request' ? 'Request leave' : `${dialog.action === 'approve' ? 'Approve' : dialog.action === 'reject' ? 'Reject' : 'Cancel'} leave request`} busy={saving} onClose={() => { if (!saving) setDialog(null); }}>
       <form onSubmit={save} className="lv-form">
-        {dialog.action === 'request' ? <><label>Leave type<select value={form.type} onChange={event => setForm({ ...form, type: event.target.value })}>{LEAVE_TYPES.map(type => <option key={type}>{type}</option>)}</select></label>
-          <div className="lv-form-row"><label>Start date<input required type="date" min="2000-01-01" max="2100-12-31" value={form.startDate} onChange={event => setForm({ ...form, startDate: event.target.value })}/></label><label>End date<input required type="date" min={form.startDate || '2000-01-01'} max="2100-12-31" value={form.endDate} onChange={event => setForm({ ...form, endDate: event.target.value })}/></label></div>
-          <div className="lv-duration"><Clock size={16}/> {calendarDays(form.startDate, form.endDate)} calendar days <small>Includes weekends and both dates</small></div>
+        {dialog.action === 'request' ? <><label>Leave type<select value={form.type} onChange={event => setForm({ ...form, type: event.target.value, slot: 0 })}>{LEAVE_TYPES.map(type => <option key={type}>{type}</option>)}</select></label>
+          <label>Vacation slot<select required value={form.slot} onChange={event => setForm({ ...form, slot: Number(event.target.value) })}><option value={0} disabled>Select a slot</option>{LEAVE_SLOTS[form.type].map(([start, end], index) => { const taken = booked.some(b => b.type === form.type && b.slot_no === index + 1); return <option key={index} value={index + 1} disabled={taken}>#{index + 1} · {dateLabel(start)} – {dateLabel(end)} · {taken ? 'Booked' : 'Available'}</option>; })}</select></label>
+          {form.slot > 0 && <div className="lv-duration"><Clock size={16}/> {calendarDays(...LEAVE_SLOTS[form.type][form.slot - 1])} calendar days <small>Includes weekends and both dates</small></div>}
           <label>Notes (optional)<textarea maxLength={2000} rows={3} value={form.reason} onChange={event => setForm({ ...form, reason: event.target.value })}/></label><p className="lv-hint">Your request will be sent for review. Submission does not mean approval.</p></> : <><p><strong>{dialog.row.name}</strong> · {dialog.row.type}</p><p>{dateLabel(dialog.row.start_date)} – {dateLabel(dialog.row.end_date)}</p>
           {dialog.action === 'cancel' ? <p>This pending request will be cancelled. You can submit a new request afterwards.</p> : <label>{dialog.action === 'reject' ? 'Reason for rejection' : 'Review note (optional)'}<textarea required={dialog.action === 'reject'} maxLength={2000} rows={3} value={note} onChange={event => setNote(event.target.value)}/></label>}</>}
         {formError && <p className="lv-error" role="alert">{formError}</p>}
