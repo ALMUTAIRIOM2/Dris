@@ -28,6 +28,9 @@ export function accentPalette(dark) {
 // ---- Face ID / fingerprint (WebAuthn passkeys) ----
 const toB64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const fromB64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+// Remember on this device that Face ID was set up, so the sign-in button only shows where it works.
+export const hasLocalPasskey = () => { try { return localStorage.getItem('dris_passkey') === '1'; } catch { return false; } };
+const markPasskey = on => { try { on ? localStorage.setItem('dris_passkey', '1') : localStorage.removeItem('dris_passkey'); } catch {} };
 export const passkeySupported = () => typeof window !== 'undefined' && !!window.PublicKeyCredential && !!navigator.credentials;
 const deviceName = () => { const u = navigator.userAgent; return /iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) ? 'iPad' : /Android/.test(u) ? 'Android' : /Mac/.test(u) ? 'Mac' : /Windows/.test(u) ? 'Windows' : 'This device'; };
 const friendly = e => (e?.name === 'NotAllowedError' ? new Error('Cancelled or timed out.') : e?.name === 'InvalidStateError' ? new Error('Face ID is already set up on this device.') : e);
@@ -47,6 +50,7 @@ export async function registerPasskey() {
   const r = cred.response;
   if (!r.getPublicKey || !r.getAuthenticatorData || !r.getPublicKey()) throw new Error('This browser cannot set up Face ID sign-in. Update the phone or use Safari / Chrome.');
   await api.passkey({ action: 'register', token: o.token, id: cred.id, clientDataJSON: toB64u(r.clientDataJSON), authenticatorData: toB64u(r.getAuthenticatorData()), publicKey: toB64u(r.getPublicKey()), alg: r.getPublicKeyAlgorithm(), device: deviceName() });
+  markPasskey(true);
 }
 export async function loginWithPasskey() {
   const o = await api.passkey({ action: 'login-options' });
@@ -54,7 +58,9 @@ export async function loginWithPasskey() {
   try { cred = await navigator.credentials.get({ publicKey: { challenge: fromB64u(o.challenge), rpId: o.rpId, userVerification: 'required', timeout: 60000 } }); }
   catch (e) { throw friendly(e); }
   const r = cred.response;
-  return api.passkey({ action: 'login', token: o.token, id: cred.id, clientDataJSON: toB64u(r.clientDataJSON), authenticatorData: toB64u(r.authenticatorData), signature: toB64u(r.signature) });
+  const out = await api.passkey({ action: 'login', token: o.token, id: cred.id, clientDataJSON: toB64u(r.clientDataJSON), authenticatorData: toB64u(r.authenticatorData), signature: toB64u(r.signature) });
+  markPasskey(true);
+  return out;
 }
 
 // ---- phone notifications (Web Push) ----

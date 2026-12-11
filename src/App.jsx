@@ -22,7 +22,7 @@ import Notifications from "./Notifications.jsx";
 import { PhotoPicker, TicketPhotoGallery } from "./TicketPhotos.jsx";
 import Distribution from "./Distribution.jsx";
 import Preferences from "./Preferences.jsx";
-import { accentPalette, textZoom, passkeySupported, loginWithPasskey } from "./device.js";
+import { accentPalette, textZoom, passkeySupported, hasLocalPasskey, loginWithPasskey } from "./device.js";
 import { canManageUsers, canManageTickets, canSeeAllInspections } from "../shared/users.js";
 
 /* Download equipment rows as an Excel-friendly CSV file */
@@ -559,7 +559,7 @@ function LoginPage({onSignIn,onPasskey}){
           {error&&<div className="flex items-center gap-2 p-3 rounded-lg" style={{background:C.red50,border:`1px solid #F5C6C0`}}>
             <XCircle size={15} style={{color:C.red}}/><span style={{fontSize:12.5,color:"#8A1C13"}}>{error}</span></div>}
           <Button size="lg" full onClick={go} disabled={busy} icon={busy?RefreshCw:undefined}>{busy?"Signing in…":"Sign in"}</Button>
-          {passkeySupported()&&<Button size="lg" full variant="secondary" onClick={goFace} disabled={busy} icon={ScanFace}>Sign in with Face ID</Button>}
+          {passkeySupported()&&hasLocalPasskey()&&<Button size="lg" full variant="secondary" onClick={goFace} disabled={busy} icon={ScanFace}>Sign in with Face ID</Button>}
           <div className="flex items-center justify-between pt-1">
             <button type="button" onClick={()=>setForgot(f=>!f)} aria-expanded={forgot} style={{fontSize:13,color:C.blue,fontWeight:600}}>Forgot password</button>
             <span className="flex items-center gap-1.5" style={{fontSize:11.5,color:C.faint}}><Lock size={11}/> SSO enabled</span></div>
