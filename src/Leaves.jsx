@@ -12,6 +12,8 @@ const monthBounds = month => {
   return { from: `${month}-01`, to: new Date(Date.UTC(year, number, 0)).toISOString().slice(0, 10) };
 };
 
+export const SlotBadge = ({ type, n }) => <span className={`lv-slot-badge ${type === 'Short Vacation' ? 'short' : 'long'}`} aria-label={`Slot ${n}`}>{n}</span>;
+
 export function LeaveCountdown({ user }) {
   if (!hasLeaveAccess(user)) return null;
   return <CountdownCard user={user}/>;
@@ -135,7 +137,7 @@ function LeavesModule({ user }) {
         {loading ? <div className="lv-empty" role="status">Loading requests…</div> : error ? <div className="lv-empty">Requests could not be loaded.</div> : !shown.length ? <div className="lv-empty"><Calendar size={32}/><h2>{tab === 'mine' ? 'No leave requests' : 'No requests to review'}</h2><p>{tab === 'mine' ? 'Your submitted leave requests will appear here.' : 'Employee requests will appear here when they are submitted.'}</p></div> :
           <table className="lv-table"><thead><tr>{['Employee', 'Leave', 'Dates', 'Days', 'Status', 'Review', ''].map((label, index) => <th key={index}>{label}</th>)}</tr></thead><tbody>{shown.map(row => <tr key={row.id}>
             <td><strong>{row.name}</strong><small>{row.department || 'No department'}</small></td>
-            <td>{row.type}{row.slot_no && <small>Slot #{row.slot_no}</small>}{row.reason && <details><summary>Employee notes</summary><p className="lv-note">{row.reason}</p></details>}</td>
+            <td>{row.type}{row.slot_no && <small className="lv-slot-line"><SlotBadge type={row.type} n={row.slot_no}/> Slot</small>}{row.reason && <details><summary>Employee notes</summary><p className="lv-note">{row.reason}</p></details>}</td>
             <td className="lv-nowrap">{dateLabel(row.start_date)}<small>to {dateLabel(row.end_date)}</small></td>
             <td>{row.days}<small>calendar</small></td><td><span className={`lv-badge ${row.status.toLowerCase()}`}>{row.status}</span></td>
             <td>{row.reviewer_name || '—'}{row.review_note && <p className="lv-note">{row.review_note}</p>}</td>
@@ -155,7 +157,7 @@ function LeavesModule({ user }) {
     {dialog && <Dialog title={dialog.action === 'request' ? 'Request leave' : `${dialog.action === 'approve' ? 'Approve' : dialog.action === 'reject' ? 'Reject' : 'Cancel'} leave request`} busy={saving} onClose={() => { if (!saving) setDialog(null); }}>
       <form onSubmit={save} className="lv-form">
         {dialog.action === 'request' ? <><label>Leave type<select value={form.type} onChange={event => setForm({ ...form, type: event.target.value, slot: 0 })}>{LEAVE_TYPES.map(type => <option key={type}>{type}</option>)}</select></label>
-          <label>Vacation slot<select required value={form.slot} onChange={event => setForm({ ...form, slot: Number(event.target.value) })}><option value={0} disabled>Select a slot</option>{LEAVE_SLOTS[form.type].map(([start, end], index) => { const taken = booked.some(b => b.type === form.type && b.slot_no === index + 1); return <option key={index} value={index + 1} disabled={taken}>#{index + 1} · {dateLabel(start)} – {dateLabel(end)} · {taken ? 'Booked' : 'Available'}</option>; })}</select></label>
+          <fieldset className="lv-slots"><legend>Vacation slot</legend><div role="radiogroup" aria-label="Vacation slot" className="lv-slot-list">{LEAVE_SLOTS[form.type].map(([start, end], index) => { const n = index + 1, taken = booked.some(b => b.type === form.type && b.slot_no === n); return <button type="button" role="radio" aria-checked={form.slot === n} key={n} disabled={taken} className={`lv-slot ${form.slot === n ? 'selected' : ''}`} onClick={() => setForm({ ...form, slot: n })}><SlotBadge type={form.type} n={n}/><span className="lv-slot-dates">{dateLabel(start)} – {dateLabel(end)}</span><span className={`lv-slot-state ${taken ? 'booked' : ''}`}>{taken ? 'Booked' : 'Available'}</span></button>; })}</div></fieldset>
           {form.slot > 0 && <div className="lv-duration"><Clock size={16}/> {calendarDays(...LEAVE_SLOTS[form.type][form.slot - 1])} calendar days <small>Includes weekends and both dates</small></div>}
           <label>Notes (optional)<textarea maxLength={2000} rows={3} value={form.reason} onChange={event => setForm({ ...form, reason: event.target.value })}/></label><p className="lv-hint">Your request will be sent for review. Submission does not mean approval.</p></> : <><p><strong>{dialog.row.name}</strong> · {dialog.row.type}</p><p>{dateLabel(dialog.row.start_date)} – {dateLabel(dialog.row.end_date)}</p>
           {dialog.action === 'cancel' ? <p>This pending request will be cancelled. You can submit a new request afterwards.</p> : <label>{dialog.action === 'reject' ? 'Reason for rejection' : 'Review note (optional)'}<textarea required={dialog.action === 'reject'} maxLength={2000} rows={3} value={note} onChange={event => setNote(event.target.value)}/></label>}</>}
