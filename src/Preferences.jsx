@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Sun, Moon, Type, Palette, ScanFace, Bell, Trash2, Check } from 'lucide-react';
 import { api } from './api.js';
-import { ACCENTS, accent, textSize, setPref, passkeySupported, registerPasskey, pushSupported, pushState, enablePush, disablePush, isIos, isStandalone } from './device.js';
+import { ACCENTS, accent, textSize, setPref, passkeySupported, markPasskey, deviceName, registerPasskey, pushSupported, pushState, enablePush, disablePush, isIos, isStandalone } from './device.js';
 
 const SIZES = [['small', 'Small', 13], ['normal', 'Normal', 15], ['large', 'Large', 17], ['xlarge', 'Extra large', 19]];
 const ACCENT_NAMES = { blue: 'Blue', purple: 'Purple', teal: 'Teal', rose: 'Rose' };
@@ -17,7 +17,7 @@ const Choice = ({ C, on, onClick, children }) => <button type="button" onClick={
 
 export default function Preferences({ C, dark }) {
   const [keys, setKeys] = useState(null), [push, setPush] = useState('…'), [busy, setBusy] = useState(''), [msg, setMsg] = useState(null);
-  const loadKeys = () => api.passkey({ action: 'list' }).then(r => setKeys(r.passkeys)).catch(() => setKeys([]));
+  const loadKeys = () => api.passkey({ action: 'list' }).then(r => { setKeys(r.passkeys); if (r.passkeys.some(k => k.device === deviceName())) markPasskey(true); }).catch(() => setKeys([]));
   useEffect(() => { loadKeys(); pushState().then(setPush).catch(() => setPush('unsupported')); }, []);
   const run = async (name, fn, ok) => { setBusy(name); setMsg(null); try { await fn(); setMsg({ ok: true, text: ok }); } catch (e) { setMsg({ ok: false, text: e.message }); } finally { setBusy(''); } };
   const btn = (primary) => ({ minHeight: 40, padding: '8px 14px', fontSize: 13, fontWeight: 600, borderRadius: 8, background: primary ? C.blue : C.paper, color: primary ? '#fff' : C.ink2, border: `1px solid ${primary ? C.blue : C.line}` });

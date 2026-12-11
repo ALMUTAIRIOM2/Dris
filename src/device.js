@@ -30,9 +30,9 @@ const toB64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(
 const fromB64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
 // Remember on this device that Face ID was set up, so the sign-in button only shows where it works.
 export const hasLocalPasskey = () => { try { return localStorage.getItem('dris_passkey') === '1'; } catch { return false; } };
-const markPasskey = on => { try { on ? localStorage.setItem('dris_passkey', '1') : localStorage.removeItem('dris_passkey'); } catch {} };
+export const markPasskey = on => { try { on ? localStorage.setItem('dris_passkey', '1') : localStorage.removeItem('dris_passkey'); } catch {} };
 export const passkeySupported = () => typeof window !== 'undefined' && !!window.PublicKeyCredential && !!navigator.credentials;
-const deviceName = () => { const u = navigator.userAgent; return /iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) ? 'iPad' : /Android/.test(u) ? 'Android' : /Mac/.test(u) ? 'Mac' : /Windows/.test(u) ? 'Windows' : 'This device'; };
+export const deviceName = () => { const u = navigator.userAgent; return /iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) ? 'iPad' : /Android/.test(u) ? 'Android' : /Mac/.test(u) ? 'Mac' : /Windows/.test(u) ? 'Windows' : 'This device'; };
 const friendly = e => (e?.name === 'NotAllowedError' ? new Error('Cancelled or timed out.') : e?.name === 'InvalidStateError' ? new Error('Face ID is already set up on this device.') : e);
 
 export async function registerPasskey() {
