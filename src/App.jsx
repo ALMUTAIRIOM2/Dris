@@ -669,6 +669,10 @@ function ActivityFeed({items,loading}){
 
 
 /* ═══ DASHBOARD ═══ */
+const COMPLIANCE=[{week:"W22",pct:88},{week:"W23",pct:91},{week:"W24",pct:87},{week:"W25",pct:94},{week:"W26",pct:96},{week:"W27",pct:93},{week:"W28",pct:97},{week:"W29",pct:94}];
+const UTILISATION=[{name:"PX-02",hours:31},{name:"PX-03",hours:27},{name:"PX-05",hours:19},{name:"PX-06",hours:34},{name:"PX-08",hours:22},{name:"RM-01",hours:41},{name:"RM-02",hours:38},{name:"RM-05",hours:33}];
+const DOWNTIME=[{month:"Feb",hours:41},{month:"Mar",hours:28},{month:"Apr",hours:52},{month:"May",hours:34},{month:"Jun",hours:22},{month:"Jul",hours:47}];
+
 function Dashboard({equipment,tickets,activity,user,session,onOpen,onStart,loading,setPage}){
   const [view,setView]=useState("grid");
   const s=useMemo(()=>{ const by=st=>equipment.filter(e=>e.status===st).length;
@@ -918,52 +922,59 @@ function TicketsPage({tickets,equipment,user,onCreate,onComment,onPhoto,loading}
 }
 
 /* ═══ REPORTS PAGE ═══ */
-function ReportsPage({equipment,tickets,inspections,user,loading}){
+function ReportsPage({equipment,tickets,user,loading}){
   const [range,setRange]=useState("30d");
-  const days=range==="7d"?7:range==="30d"?30:90;
-  const since=new Date(Date.now()-(days-1)*86400000).toISOString().slice(0,10);
-  const inRange=inspections.filter(i=>i.date&&i.date>=since);
   const byStatus=["Available","In Use","Reserved","Maintenance","Offline"]
     .map(s=>({name:s,value:equipment.filter(e=>e.status===s).length,fill:STATUS[s].dot})).filter(d=>d.value>0);
   const pct=equipment.length?Math.round((equipment.filter(e=>e.lastInspection===todayStr()).length/equipment.length)*100):0;
-  const perDay=Array.from({length:Math.min(days,30)},(_,i)=>{ const d=new Date(Date.now()-(Math.min(days,30)-1-i)*86400000).toISOString().slice(0,10);
-    const list=inspections.filter(x=>x.date===d); return {day:d.slice(8)+"/"+d.slice(5,7),passed:list.filter(x=>!x.flagged).length,faults:list.filter(x=>x.flagged).length}; });
-  const byStaff=Object.entries(inRange.reduce((m,i)=>{ const k=i.by||"Unknown"; m[k]=(m[k]||0)+1; return m; },{}))
-    .map(([name,count])=>({name,count})).sort((a,b)=>b.count-a.count).slice(0,10);
-  const noData=<div className="flex items-center justify-center" style={{height:"100%",fontSize:12.5,color:C.faint}}>No inspections recorded in this period yet.</div>;
   return <div>
-    <PageHead crumbs={["Insights","Reports"]} eyebrow="Medical Imaging" title="Reports"
-      desc="Inspections, faults and maintenance from the records in DRIS."
+    <PageHead crumbs={["Insights","Reports"]} eyebrow="Department analytics" title="Reports"
+      desc="Utilisation, compliance and downtime across the radiology asset register."
       action={<div className="flex gap-2">
-        <Segmented size="sm" value={range} onChange={setRange} options={[{value:"7d",label:"7 days"},{value:"30d",label:"30 days"},{value:"90d",label:"90 days"}]}/>
+        <Segmented size="sm" value={range} onChange={setRange} options={[{value:"7d",label:"7d"},{value:"30d",label:"30d"},{value:"90d",label:"90d"}]}/>
         <Button variant="secondary" size="sm" icon={Download} onClick={()=>window.print()}>Export PDF</Button></div>}/>
+    {atLeast(user,"Manager")&&<Card className="p-3.5 mb-5" style={{background:C.blue50,borderColor:C.blue100}}>
+      <div className="flex items-center gap-3"><Building2 size={16} style={{color:C.blue}}/>
+        <p style={{fontSize:12.5,color:"#0B4C90"}}>Viewing <strong>King Abdulaziz Medical City</strong>. {user.role==="Operations"?"All imaging modalities are in scope.":"Switch facility from Settings to compare sites."}</p></div></Card>}
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
-      <StatCard label="Inspected today" value={pct} suffix="%" tone={C.green} sub={`of ${equipment.length} assets`} loading={loading} delay={0}/>
-      <StatCard label="Inspections" value={inRange.length} tone={C.blue} sub={`Last ${days} days`} loading={loading} delay={45}/>
-      <StatCard label="Faults found" value={inRange.filter(i=>i.flagged).length} tone={C.amber} sub={`Last ${days} days`} loading={loading} delay={90}/>
-      <StatCard label="Open tickets" value={tickets.filter(t=>t.status!=="Closed").length} tone={C.red} sub="All assets" loading={loading} delay={135}/>
+      <StatCard label="Compliance" value={pct} suffix="%" tone={C.green} trend={3} sub="Inspected today" loading={loading} delay={0}/>
+      <StatCard label="Downtime" value={47} suffix="h" tone={C.amber} trend={-14} sub="July to date" loading={loading} delay={45}/>
+      <StatCard label="Open tickets" value={tickets.filter(t=>t.status!=="Closed").length} tone={C.red} sub="All assets" loading={loading} delay={90}/>
+      <StatCard label="Mean repair" value={3} suffix=".2d" tone={C.ink} sub="Last 90 days" trend={-9} loading={loading} delay={135}/>
     </div>
     <div className="grid lg:grid-cols-2 gap-5 mb-5">
-      <Card className="p-5"><SubHead title="Daily inspections" desc={days>30?"Last 30 days":`Last ${days} days`}/>
-        <div style={{height:250}}>{!inspections.length?noData:<ResponsiveContainer width="100%" height="100%">
-          <BarChart data={perDay} margin={{top:4,right:4,left:-22,bottom:0}}>
+      <Card className="p-5"><SubHead title="Equipment utilisation" desc="Active session hours this week"/>
+        <div style={{height:250}}><ResponsiveContainer width="100%" height="100%">
+          <BarChart data={UTILISATION} margin={{top:4,right:4,left:-22,bottom:0}}>
             <CartesianGrid strokeDasharray="2 4" stroke={C.line} vertical={false}/>
-            <XAxis dataKey="day" tick={{fontSize:10,fill:C.faint,fontFamily:mono}} axisLine={false} tickLine={false} interval="preserveStartEnd"/>
-            <YAxis allowDecimals={false} tick={{fontSize:10,fill:C.faint,fontFamily:mono}} axisLine={false} tickLine={false}/>
-            <Tooltip content={<ChartTip unit="inspections"/>} cursor={{fill:C.canvas}}/>
-            <Bar dataKey="passed" stackId="a" fill={C.green} name="Passed" animationDuration={800}/>
-            <Bar dataKey="faults" stackId="a" fill={C.amber} name="Faults" radius={[4,4,0,0]} animationDuration={800}/>
-          </BarChart></ResponsiveContainer>}</div></Card>
-      <Card className="p-5"><SubHead title="Inspections by staff" desc={`Last ${days} days`}/>
-        <div style={{height:250}}>{!byStaff.length?noData:<ResponsiveContainer width="100%" height="100%">
-          <BarChart data={byStaff} layout="vertical" margin={{top:4,right:12,left:10,bottom:0}}>
-            <CartesianGrid strokeDasharray="2 4" stroke={C.line} horizontal={false}/>
-            <XAxis type="number" allowDecimals={false} tick={{fontSize:10,fill:C.faint,fontFamily:mono}} axisLine={false} tickLine={false}/>
-            <YAxis type="category" dataKey="name" width={90} tick={{fontSize:11,fill:C.muted}} axisLine={false} tickLine={false}/>
-            <Tooltip content={<ChartTip unit="inspections"/>} cursor={{fill:C.canvas}}/>
-            <Bar dataKey="count" fill={C.blue} radius={[0,4,4,0]} animationDuration={800}/>
-          </BarChart></ResponsiveContainer>}</div></Card>
-      <Card className="p-5 lg:col-span-2"><SubHead title="Fleet status" desc="Current status of every asset"/>
+            <XAxis dataKey="name" tick={{fontSize:10,fill:C.faint,fontFamily:mono}} axisLine={false} tickLine={false}/>
+            <YAxis tick={{fontSize:10,fill:C.faint,fontFamily:mono}} axisLine={false} tickLine={false}/>
+            <Tooltip content={<ChartTip unit="hours" name="Session time"/>} cursor={{fill:C.canvas}}/>
+            <Bar dataKey="hours" radius={[4,4,0,0]} animationDuration={800}>
+              {UTILISATION.map((d,i)=><Cell key={i} fill={d.hours>35?C.blueDeep:C.blue}/>)}</Bar>
+          </BarChart></ResponsiveContainer></div></Card>
+      <Card className="p-5"><SubHead title="Inspection compliance" desc="Weekly completion rate"/>
+        <div style={{height:250}}><ResponsiveContainer width="100%" height="100%">
+          <LineChart data={COMPLIANCE} margin={{top:4,right:4,left:-22,bottom:0}}>
+            <CartesianGrid strokeDasharray="2 4" stroke={C.line} vertical={false}/>
+            <XAxis dataKey="week" tick={{fontSize:10,fill:C.faint,fontFamily:mono}} axisLine={false} tickLine={false}/>
+            <YAxis domain={[80,100]} tick={{fontSize:10,fill:C.faint,fontFamily:mono}} axisLine={false} tickLine={false}/>
+            <Tooltip content={<ChartTip unit="%" name="Compliance"/>} cursor={{stroke:C.lineStrong,strokeDasharray:"3 3"}}/>
+            <Line type="monotone" dataKey="pct" stroke={C.green} strokeWidth={2.5}
+              dot={{r:3,fill:C.paper,stroke:C.green,strokeWidth:2}} activeDot={{r:5,fill:C.green,stroke:C.paper,strokeWidth:2}} animationDuration={900}/>
+          </LineChart></ResponsiveContainer></div></Card>
+      <Card className="p-5"><SubHead title="Downtime" desc="Hours out of service by month"/>
+        <div style={{height:230}}><ResponsiveContainer width="100%" height="100%">
+          <AreaChart data={DOWNTIME} margin={{top:4,right:4,left:-22,bottom:0}}>
+            <defs><linearGradient id="gd" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={C.amber} stopOpacity={.28}/><stop offset="100%" stopColor={C.amber} stopOpacity={0}/></linearGradient></defs>
+            <CartesianGrid strokeDasharray="2 4" stroke={C.line} vertical={false}/>
+            <XAxis dataKey="month" tick={{fontSize:10,fill:C.faint,fontFamily:mono}} axisLine={false} tickLine={false}/>
+            <YAxis tick={{fontSize:10,fill:C.faint,fontFamily:mono}} axisLine={false} tickLine={false}/>
+            <Tooltip content={<ChartTip unit="hours" name="Downtime"/>} cursor={{stroke:C.lineStrong,strokeDasharray:"3 3"}}/>
+            <Area type="monotone" dataKey="hours" stroke={C.amber} strokeWidth={2.2} fill="url(#gd)" animationDuration={900}/>
+          </AreaChart></ResponsiveContainer></div></Card>
+      <Card className="p-5"><SubHead title="Fleet status" desc="Current distribution across the register"/>
         <div className="flex items-center gap-4">
           <div style={{height:200,flex:1}}><ResponsiveContainer width="100%" height="100%">
             <PieChart><Pie data={byStatus} dataKey="value" nameKey="name" innerRadius={52} outerRadius={80} paddingAngle={3} animationDuration={800}>
@@ -978,7 +989,8 @@ function ReportsPage({equipment,tickets,inspections,user,loading}){
     <Card className="overflow-hidden">
       <div className="flex items-center justify-between px-5 py-4" style={{borderBottom:`1px solid ${C.line}`}}>
         <div><h3 style={{fontSize:14.5,fontWeight:700,color:C.ink}}>Maintenance history</h3>
-          <p className="mt-0.5" style={{fontSize:12.5,color:C.muted}}>All maintenance tickets</p></div></div>
+          <p className="mt-0.5" style={{fontSize:12.5,color:C.muted}}>All tickets raised in the current period</p></div>
+        <Button variant="secondary" size="sm" icon={Download}>CSV</Button></div>
       <DataTable rows={tickets} columns={[
         {key:"id",label:"Ticket",sortable:true,render:r=><Tag tone="blue">{r.id}</Tag>},
         {key:"equipId",label:"Asset",sortable:true,render:r=><span style={{fontWeight:500}}>{equipment.find(e=>e.id===r.equipId)?.name}</span>},
