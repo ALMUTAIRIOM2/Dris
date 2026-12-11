@@ -1,4 +1,4 @@
-export const LEAVE_TYPES = ['Annual', 'Mid-year', 'Sick', 'Emergency', 'Unpaid', 'Other'];
+export const LEAVE_TYPES = ['Long Leave', 'Short Leave'];
 export const REVIEW_ROLES = ['Supervisor', 'Manager', 'Operations'];
 export const isReviewer = user => REVIEW_ROLES.includes(user?.role);
 export const isGlobalReviewer = user => ['Manager', 'Operations'].includes(user?.role);

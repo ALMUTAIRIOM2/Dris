@@ -6,11 +6,29 @@ import './leaves.css';
 
 const dateLabel = value => new Date(`${value}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 const riyadhDate = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Riyadh', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
-const blankRequest = { type: 'Annual', startDate: '', endDate: '', reason: '' };
+const blankRequest = { type: LEAVE_TYPES[0], startDate: '', endDate: '', reason: '' };
 const monthBounds = month => {
   const [year, number] = month.split('-').map(Number);
   return { from: `${month}-01`, to: new Date(Date.UTC(year, number, 0)).toISOString().slice(0, 10) };
 };
+
+export function LeaveCountdown({ user }) {
+  const [rows, setRows] = useState(null), [now, setNow] = useState(Date.now());
+  useEffect(() => { api.leaves().then(r => setRows(r.requests.filter(x => x.user_id === user.id && x.status === 'Approved'))).catch(() => setRows([])); }, [user.id]);
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 30000); return () => clearInterval(t); }, []);
+  if (!rows) return null;
+  const today = riyadhDate();
+  const current = rows.find(r => r.start_date <= today && r.end_date >= today);
+  const next = rows.filter(r => r.start_date > today).sort((a, b) => a.start_date.localeCompare(b.start_date))[0];
+  let body;
+  if (current) body = <strong>Leave in progress · {current.type} until {dateLabel(current.end_date)}</strong>;
+  else if (!next) body = <strong>No upcoming approved leave</strong>;
+  else {
+    const ms = Math.max(0, Date.parse(`${next.start_date}T00:00:00+03:00`) - now), m = Math.floor(ms / 60000);
+    body = <><strong>{Math.floor(m / 1440)}d {Math.floor(m / 60) % 24}h {m % 60}m</strong><small>until {next.type} · starts {dateLabel(next.start_date)} (Asia/Riyadh)</small></>;
+  }
+  return <div className="lv-card lv-countdown" role="status"><span><Clock size={16}/> Next approved leave</span>{body}</div>;
+}
 
 export function Dialog({ title, onClose, busy, children }) {
   const ref = useRef(null);

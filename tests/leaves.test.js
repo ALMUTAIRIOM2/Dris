@@ -11,7 +11,7 @@ process.env.JWT_SECRET = 'isolated-test-secret-not-for-deployment';
 const { createLeaveHandler, default: authenticatedLeaves } = await import('../api/leaves.js');
 const { createUsersHandler } = await import('../api/users/index.js');
 let db, sql, migrate, leaves, users, staff, peer, supervisor, otherSupervisor, manager, otherStaff;
-const request = (overrides = {}) => ({ type: 'Annual', startDate: '2027-01-10', endDate: '2027-01-12', reason: 'Private request note', ...overrides });
+const request = (overrides = {}) => ({ type: 'Long Leave', startDate: '2027-01-10', endDate: '2027-01-12', reason: 'Private request note', ...overrides });
 const submit = async (user = staff, overrides) => invoke(leaves, user, 'POST', request(overrides));
 const decide = (user, id, action, note = '') => invoke(leaves, user, 'PATCH', { id, action, note });
 before(async () => {

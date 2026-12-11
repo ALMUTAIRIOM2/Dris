@@ -14,7 +14,7 @@ import {
   LineChart, Line, PieChart, Pie, Cell, AreaChart, Area,
 } from "recharts";
 import { api, getToken, setToken, clearToken } from "./api.js";
-import Leaves from "./Leaves.jsx";
+import Leaves, { LeaveCountdown } from "./Leaves.jsx";
 import AddUser from "./AddUser.jsx";
 
 /* ═══ TOKENS ═══ */
@@ -621,6 +621,7 @@ function Dashboard({equipment,tickets,activity,user,session,onOpen,onStart,loadi
         <Button size="sm" icon={ClipboardCheck} onClick={()=>setPage("inspection")}>Start inspection</Button></div>}/>
     <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-3 mb-6">
       {cards.map((c,i)=><StatCard key={c.label} {...c} delay={i*45} loading={loading}/>)}</div>
+    <div className="mb-6"><LeaveCountdown user={user}/></div>
     {!loading&&attention.length>0&&<Card className="p-4 mb-6" style={{background:`linear-gradient(90deg, ${C.amber50}, ${C.paper} 65%)`,borderColor:"#F0D6B0",animation:`fadeRise .5s ${EASE} .1s both`}}>
       <div className="flex items-start gap-3"><div className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0" style={{background:"#FBE3C4"}}>
         <AlertTriangle size={17} style={{color:C.amber}}/></div>

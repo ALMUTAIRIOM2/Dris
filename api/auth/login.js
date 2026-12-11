@@ -7,7 +7,7 @@ export default async function handler(req, res) {
     const { username, password } = await readBody(req);
     if (!username || !password) return badRequest(res, 'Username and password are required');
 
-    const rows = await sql`SELECT * FROM users WHERE username = ${username.toLowerCase()} LIMIT 1`;
+    const rows = await sql`SELECT * FROM users WHERE lower(username) = ${String(username).trim().toLowerCase()} LIMIT 1`;
     const user = rows[0];
     if (!user) return unauthorized(res);
 

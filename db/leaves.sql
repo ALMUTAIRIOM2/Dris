@@ -4,7 +4,7 @@ CREATE EXTENSION IF NOT EXISTS btree_gist;
 CREATE TABLE IF NOT EXISTS department_leave_requests (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id UUID NOT NULL REFERENCES users(id),
-  type TEXT NOT NULL CHECK (type IN ('Annual','Mid-year','Sick','Emergency','Unpaid','Other')),
+  type TEXT NOT NULL CHECK (type IN ('Long Leave','Short Leave','Annual','Mid-year','Sick','Emergency','Unpaid','Other')),
   start_date DATE NOT NULL CHECK (start_date BETWEEN DATE '2000-01-01' AND DATE '2100-12-31'),
   end_date DATE NOT NULL CHECK (end_date BETWEEN DATE '2000-01-01' AND DATE '2100-12-31' AND end_date >= start_date),
   reason TEXT NOT NULL DEFAULT '' CHECK (length(reason) <= 2000),
