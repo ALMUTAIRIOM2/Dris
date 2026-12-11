@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import {
-  LayoutDashboard, Bone, ClipboardCheck, Wrench, BarChart3,
+  LayoutDashboard, ClipboardCheck, Wrench, BarChart3,
   Users as UsersIcon, Settings as SettingsIcon, Radiation, Bell, Search, LogOut,
   CheckCircle2, XCircle, AlertTriangle, Clock, Nfc, Activity, Plus,
   Calendar, ShieldCheck, X, ChevronRight, ChevronLeft, MessageSquare,
@@ -18,6 +18,12 @@ import Leaves, { LeaveCountdown } from "./Leaves.jsx";
 import AddUser from "./AddUser.jsx";
 import ChangePassword from "./ChangePassword.jsx";
 
+/* Fixed X-ray room icon (ceiling-mounted tube over patient table) */
+function XrayRoom({size=24,color="currentColor",strokeWidth=1.8,...rest}){
+  return <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" {...rest}>
+    <path d="M3 2.5h18"/><path d="M12 2.5v4"/><rect x="8.5" y="6.5" width="7" height="3.5" rx="1.2"/><path d="M10.5 10l-1 2.5h5l-1-2.5"/>
+    <path d="M3 16.5h18"/><path d="M5 16.5v5"/><path d="M19 16.5v5"/><path d="M9.5 16.5v-1.2h5v1.2"/></svg>;
+}
 /* Portable X-ray unit icon (Lucide-style: cart, column, angled arm, tube head) */
 function PortableXray({size=24,color="currentColor",strokeWidth=1.8,...rest}){
   return <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" {...rest}>
@@ -303,7 +309,7 @@ function CommandPalette({open,onClose,equipment,tickets,onGo,onOpenEquip,nav}){
   useEffect(()=>{ if(open){ setQ(""); setIdx(0); setTimeout(()=>inputRef.current?.focus(),40); } },[open]);
   const items=useMemo(()=>{
     const pages=nav.map(n=>({type:"Page",label:n.label,icon:n.icon,act:()=>onGo(n.key)}));
-    const eqs=equipment.map(e=>({type:"Equipment",label:e.name,sub:`${e.tag} · ${e.dept}`,icon:e.kind==="Portable"?PortableXray:Bone,act:()=>onOpenEquip(e)}));
+    const eqs=equipment.map(e=>({type:"Equipment",label:e.name,sub:`${e.tag} · ${e.dept}`,icon:e.kind==="Portable"?PortableXray:XrayRoom,act:()=>onOpenEquip(e)}));
     const tks=tickets.map(t=>({type:"Ticket",label:t.problem,sub:`${t.id} · ${t.status}`,icon:Wrench,act:()=>onGo("tickets")}));
     const all=[...pages,...eqs,...tks];
     if(!q.trim()) return all.slice(0,8);
@@ -350,7 +356,7 @@ function CommandPalette({open,onClose,equipment,tickets,onGo,onOpenEquip,nav}){
 const NAV=[
   {key:"dashboard",label:"Dashboard",icon:LayoutDashboard,min:"Technologist",group:"Overview"},
   {key:"portable",label:"Portable X-Ray",icon:PortableXray,min:"Technologist",group:"Assets"},
-  {key:"rooms",label:"X-Ray Rooms",icon:Bone,min:"Technologist",group:"Assets"},
+  {key:"rooms",label:"X-Ray Rooms",icon:XrayRoom,min:"Technologist",group:"Assets"},
   {key:"inspection",label:"Daily Inspection",icon:ClipboardCheck,min:"Technologist",group:"Operations"},
   {key:"tickets",label:"Maintenance",icon:Wrench,min:"Technologist",group:"Operations"},
   {key:"leaves",label:"Leave management",icon:Calendar,min:"Technologist",group:"Operations"},
@@ -560,7 +566,7 @@ function EquipmentCard({eq,onOpen,onStart,canStart,delay=0}){
       <div className="flex items-start justify-between gap-2 mb-3.5">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style={{background:s.bg,border:`1px solid ${s.dot}22`}}>
-            {eq.kind==="Portable"?<PortableXray size={18} style={{color:s.fg}}/>:<Bone size={18} style={{color:s.fg}}/>}</div>
+            {eq.kind==="Portable"?<PortableXray size={18} style={{color:s.fg}}/>:<XrayRoom size={18} style={{color:s.fg}}/>}</div>
           <div className="min-w-0"><div className="truncate" style={{fontSize:14,fontWeight:700,color:C.ink,letterSpacing:"-.01em"}}>{eq.name}</div>
             <div className="flex items-center gap-1.5 mt-1"><Tag>{eq.tag}</Tag><span className="truncate" style={{fontSize:11,color:C.faint}}>{eq.model}</span></div></div></div>
         <StatusBadge status={eq.status}/></div>
@@ -659,7 +665,7 @@ function Dashboard({equipment,tickets,activity,user,session,onOpen,onStart,loadi
         :view==="grid"?<div className="grid sm:grid-cols-2 gap-4">{equipment.slice(0,6).map((eq,i)=><EquipmentCard key={eq.id} eq={eq} onOpen={onOpen} onStart={onStart} canStart={!session} delay={i*45}/>)}</div>
         :<Card className="overflow-hidden"><DataTable dense onRowClick={onOpen} rows={equipment} columns={[
           {key:"name",label:"Asset",sortable:true,render:r=><div className="flex items-center gap-2.5">
-            <div className="w-7 h-7 rounded-lg flex items-center justify-center" style={{background:STATUS[r.status].bg}}>{r.kind==="Portable"?<PortableXray size={13} style={{color:STATUS[r.status].fg}}/>:<Bone size={13} style={{color:STATUS[r.status].fg}}/>}</div>
+            <div className="w-7 h-7 rounded-lg flex items-center justify-center" style={{background:STATUS[r.status].bg}}>{r.kind==="Portable"?<PortableXray size={13} style={{color:STATUS[r.status].fg}}/>:<XrayRoom size={13} style={{color:STATUS[r.status].fg}}/>}</div>
             <div><div style={{fontWeight:600}}>{r.name}</div><Tag>{r.tag}</Tag></div></div>},
           {key:"status",label:"Status",sortable:true,render:r=><StatusBadge status={r.status}/>},
           {key:"dept",label:"Location",sortable:true,render:r=><span style={{color:C.muted}}>{r.dept}</span>},
@@ -717,7 +723,7 @@ function EquipmentPage({kind,equipment,session,onOpen,onStart,loading}){
     :view==="grid"?<div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-4">{shown.map((eq,i)=><EquipmentCard key={eq.id} eq={eq} onOpen={onOpen} onStart={onStart} canStart={!session} delay={i*40}/>)}</div>
     :<Card className="overflow-hidden"><DataTable onRowClick={onOpen} rows={shown} columns={[
       {key:"name",label:"Asset",sortable:true,render:r=><div className="flex items-center gap-2.5">
-        <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{background:STATUS[r.status].bg}}>{r.kind==="Portable"?<PortableXray size={14} style={{color:STATUS[r.status].fg}}/>:<Bone size={14} style={{color:STATUS[r.status].fg}}/>}</div>
+        <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{background:STATUS[r.status].bg}}>{r.kind==="Portable"?<PortableXray size={14} style={{color:STATUS[r.status].fg}}/>:<XrayRoom size={14} style={{color:STATUS[r.status].fg}}/>}</div>
         <div><div style={{fontWeight:600}}>{r.name}</div><div className="flex gap-1.5 mt-0.5"><Tag>{r.tag}</Tag><span style={{fontSize:11,color:C.faint}}>{r.model}</span></div></div></div>},
       {key:"status",label:"Status",sortable:true,render:r=><StatusBadge status={r.status}/>},
       {key:"dept",label:"Location",sortable:true,render:r=><span style={{color:C.muted}}>{r.dept}</span>},
@@ -1167,7 +1173,7 @@ function EquipmentDrawer({equip,inspections,tickets,onClose,onStart,canStart}){
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0" style={{background:s.bg,border:`1px solid ${s.dot}22`}}>
-              {equip.kind==="Portable"?<PortableXray size={20} style={{color:s.fg}}/>:<Bone size={20} style={{color:s.fg}}/>}</div>
+              {equip.kind==="Portable"?<PortableXray size={20} style={{color:s.fg}}/>:<XrayRoom size={20} style={{color:s.fg}}/>}</div>
             <div className="min-w-0">
               <h3 className="truncate" style={{fontSize:16,fontWeight:700,color:C.ink,letterSpacing:"-.015em"}}>{equip.name}</h3>
               <div className="flex items-center gap-1.5 mt-1"><Tag>{equip.tag}</Tag><StatusBadge status={equip.status}/></div></div></div>
