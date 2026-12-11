@@ -20,6 +20,7 @@ import ChangePassword from "./ChangePassword.jsx";
 import UserActions from "./UserActions.jsx";
 import Notifications from "./Notifications.jsx";
 import { PhotoPicker, TicketPhotoGallery } from "./TicketPhotos.jsx";
+import Distribution from "./Distribution.jsx";
 import { canManageUsers, canManageTickets, canSeeAllInspections } from "../shared/users.js";
 
 /* Download equipment rows as an Excel-friendly CSV file */
@@ -384,6 +385,7 @@ function CommandPalette({open,onClose,equipment,tickets,onGo,onOpenEquip,nav}){
 const NAV=[
   {key:"dashboard",label:"Dashboard",icon:LayoutDashboard,min:"Technologist",group:"Overview"},
   {key:"portable",label:"Portable X-Ray",icon:PortableXray,min:"Technologist",group:"Assets"},
+  {key:"distribution",label:"Portable distribution",icon:MapPin,min:"Technologist",group:"Assets"},
   {key:"rooms",label:"X-Ray Rooms",icon:XrayRoom,min:"Technologist",group:"Assets"},
   {key:"inspection",label:"Daily Inspection",icon:ClipboardCheck,min:"Technologist",group:"Operations"},
   {key:"tickets",label:"Maintenance",icon:Wrench,min:"Technologist",group:"Operations"},
@@ -1422,6 +1424,7 @@ export default function App(){
           {page==="portable"&&<EquipmentPage kind="Portable" equipment={equipment} session={session} onOpen={setDrawer} onStart={startSession} loading={loading}/>}
           {page==="rooms"&&<EquipmentPage kind="Room" equipment={equipment} session={session} onOpen={setDrawer} onStart={startSession} loading={loading}/>}
           {page==="inspection"&&<InspectionPage equipment={equipment} inspections={inspections} user={user} onInspect={setInspectFor} loading={loading}/>}
+          {page==="distribution"&&<Distribution C={C} equipment={equipment} canEdit={canManageUsers(user)} onMoved={(id,loc)=>setEquipment(l=>l.map(e=>e.id===id?{...e,dept:loc}:e))}/>}
           {page==="tickets"&&<TicketsPage tickets={tickets} equipment={equipment} user={user} onCreate={()=>setTicketOpen(true)} onComment={addComment} onPhoto={(id,pid)=>setTickets(l=>l.map(t=>t.id===id?{...t,photos:[...(t.photos||[]),pid]}:t))} loading={loading}/>}
           {page==="reports"&&<ReportsPage equipment={equipment} tickets={tickets} user={user} loading={loading}/>}
           {page==="leaves"&&<Leaves user={user}/>}

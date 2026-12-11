@@ -39,6 +39,7 @@ export const api = {
 
   // equipment
   equipment: () => request('/equipment'),
+  moveEquipment: (id, location) => request('/equipment', { method: 'PATCH', body: { id, location } }),
 
   // inspections (GET is role-scoped on the server)
   inspections: () => request('/inspections'),
