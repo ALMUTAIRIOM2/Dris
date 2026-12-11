@@ -23,7 +23,7 @@ import { PhotoPicker, TicketPhotoGallery } from "./TicketPhotos.jsx";
 import Distribution from "./Distribution.jsx";
 import Preferences from "./Preferences.jsx";
 import { accentPalette, textZoom, passkeySupported, hasLocalPasskey, loginWithPasskey } from "./device.js";
-import { canManageUsers, canManageTickets, canSeeAllInspections } from "../shared/users.js";
+import { canManageUsers, canManageTickets, canSeeAllInspections, canInspect } from "../shared/users.js";
 
 /* Download equipment rows as an Excel-friendly CSV file */
 function exportEquipmentCsv(rows,filename){
@@ -641,7 +641,7 @@ function EquipmentCard({eq,onOpen,onStart,canStart,delay=0}){
         <Progress value={eq.battery} tone={lowBat?C.red:eq.battery<50?C.amber:C.green} height={4}/></div>}
       <div className="flex gap-2 pt-3.5" style={{borderTop:`1px solid ${C.line}`}}>
         <Button variant="secondary" size="sm" className="flex-1" onClick={()=>onOpen(eq)}>Details</Button>
-        {eq.status==="Available"?<Tip label={canStart?"Tap NFC to begin":"End your active session first"}>
+        {!onStart?null:eq.status==="Available"?<Tip label={canStart?"Tap NFC to begin":"End your active session first"}>
           <Button size="sm" icon={Nfc} disabled={!canStart} onClick={()=>onStart(eq)}>Start</Button></Tip>
           :<Button variant="quiet" size="sm" disabled>Unavailable</Button>}</div>
     </div>
@@ -698,7 +698,7 @@ function Dashboard({equipment,tickets,activity,user,session,onOpen,onStart,loadi
     <PageHead eyebrow={fmtDate(todayStr())} title={`Good morning, ${user.name.split(" ")[0]}`}
       desc={s.pending>0?`${s.pending} ${s.pending===1?"asset needs":"assets need"} a daily inspection before use.`:"Every asset has been inspected for this shift."}
       action={<div className="flex gap-2"><Button variant="secondary" size="sm" icon={Download} disabled={loading} onClick={()=>window.print()}>Export</Button>
-        <Button size="sm" icon={ClipboardCheck} onClick={()=>setPage("inspection")}>Start inspection</Button></div>}/>
+        {canInspect(user)&&<Button size="sm" icon={ClipboardCheck} onClick={()=>setPage("inspection")}>Start inspection</Button>}</div>}/>
     <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-3 mb-6">
       {cards.map((c,i)=><StatCard key={c.label} {...c} delay={i*45} loading={loading}/>)}</div>
     <div className="mb-6"><LeaveCountdown user={user}/></div>
@@ -797,7 +797,7 @@ function InspectionPage({equipment,inspections,user,onInspect,loading}){
   return <div>
     <PageHead crumbs={["Operations","Daily Inspection"]} eyebrow="Shift readiness" title="Daily inspection"
       desc="Every asset requires a three-point check before clinical use."
-      action={due.length>0&&<Button size="sm" icon={ClipboardCheck} onClick={()=>onInspect(due[0])}>Inspect next asset</Button>}/>
+      action={onInspect&&due.length>0&&<Button size="sm" icon={ClipboardCheck} onClick={()=>onInspect(due[0])}>Inspect next asset</Button>}/>
 
     {/* PART 2 FIX — visible role scope banner */}
     <Card className="p-3.5 mb-5" style={{background:canSeeAll?C.blue50:C.canvas,borderColor:canSeeAll?C.blue100:C.line}}>
@@ -831,7 +831,7 @@ function InspectionPage({equipment,inspections,user,onInspect,loading}){
               <div className="min-w-0"><div className="truncate" style={{fontSize:13.5,fontWeight:700,color:C.ink}}>{eq.name}</div><Tag>{eq.tag}</Tag></div></div>
             <StatusBadge status={eq.status}/></div>
           <p className="mb-3.5" style={{fontSize:12.5,color:C.muted}}>Last checked {fmtShort(eq.lastInspection)} · {eq.dept}</p>
-          <Button size="sm" icon={ClipboardCheck} full onClick={()=>onInspect(eq)}>Start inspection</Button>
+          {onInspect&&<Button size="sm" icon={ClipboardCheck} full onClick={()=>onInspect(eq)}>Start inspection</Button>}
         </Card>)}
       </div>)}
 
@@ -1258,7 +1258,7 @@ function EquipmentDrawer({equip,inspections,tickets,onClose,onStart,canStart}){
               ["Next PPM",fmtDate(equip.nextPPM)],["Next QC",fmtDate(equip.nextQC)]].map(([k,v])=>
               <div key={k} className="flex justify-between gap-3" style={{fontSize:13}}><dt style={{color:C.faint}}>{k}</dt>
                 <dd className="text-right" style={{color:v==="Unassigned"?C.faint:C.ink,fontWeight:500,fontFamily:k==="Serial"?mono:sans}}>{v}</dd></div>)}</dl></div>
-          {equip.status==="Available"&&<Button icon={Nfc} full disabled={!canStart} onClick={()=>{onStart(equip);onClose();}}>
+          {onStart&&equip.status==="Available"&&<Button icon={Nfc} full disabled={!canStart} onClick={()=>{onStart(equip);onClose();}}>
             {canStart?"Start session":"Another session is active"}</Button>}
         </div>}
         {tab==="checks"&&<div style={{animation:`fadeRise .3s ${EASE}`}}>
@@ -1447,10 +1447,10 @@ export default function App(){
           onEndSession={endSession} onMenu={()=>setNavOpen(true)} page={page}
           onSearch={()=>setPalette(true)} onLogout={handleLogout}/>
         <main key={page} className="flex-1 overflow-y-auto px-4 lg:px-6 py-5 lg:py-6" style={{animation:`fadeRise .38s ${EASE}`,zoom:ZOOM}}>
-          {page==="dashboard"&&<Dashboard equipment={equipment} tickets={tickets} activity={activity} user={user} session={session} onOpen={setDrawer} onStart={startSession} loading={loading} setPage={setPage}/>}
-          {page==="portable"&&<EquipmentPage kind="Portable" equipment={equipment} session={session} onOpen={setDrawer} onStart={startSession} loading={loading}/>}
-          {page==="rooms"&&<EquipmentPage kind="Room" equipment={equipment} session={session} onOpen={setDrawer} onStart={startSession} loading={loading}/>}
-          {page==="inspection"&&<InspectionPage equipment={equipment} inspections={inspections} user={user} onInspect={setInspectFor} loading={loading}/>}
+          {page==="dashboard"&&<Dashboard equipment={equipment} tickets={tickets} activity={activity} user={user} session={session} onOpen={setDrawer} onStart={canInspect(user)?startSession:null} loading={loading} setPage={setPage}/>}
+          {page==="portable"&&<EquipmentPage kind="Portable" equipment={equipment} session={session} onOpen={setDrawer} onStart={canInspect(user)?startSession:null} loading={loading}/>}
+          {page==="rooms"&&<EquipmentPage kind="Room" equipment={equipment} session={session} onOpen={setDrawer} onStart={canInspect(user)?startSession:null} loading={loading}/>}
+          {page==="inspection"&&<InspectionPage equipment={equipment} inspections={inspections} user={user} onInspect={canInspect(user)?setInspectFor:null} loading={loading}/>}
           {page==="distribution"&&<Distribution C={C} equipment={equipment} canEdit={canManageUsers(user)} onMoved={(id,loc)=>setEquipment(l=>l.map(e=>e.id===id?{...e,dept:loc}:e))}/>}
           {page==="tickets"&&<TicketsPage tickets={tickets} equipment={equipment} user={user} onCreate={()=>setTicketOpen(true)} onComment={addComment} onPhoto={(id,pid)=>setTickets(l=>l.map(t=>t.id===id?{...t,photos:[...(t.photos||[]),pid]}:t))} loading={loading}/>}
           {page==="reports"&&<ReportsPage equipment={equipment} tickets={tickets} user={user} loading={loading}/>}
@@ -1464,7 +1464,7 @@ export default function App(){
     <NfcModal open={!!nfcFor} equip={nfcFor} user={user} onClose={()=>setNfcFor(null)} onConfirm={confirmSession}/>
     <InspectionModal open={!!inspectFor} equip={inspectFor} user={user} onClose={()=>setInspectFor(null)} onSubmit={submitInspection}/>
     <TicketModal open={ticketOpen} equipment={equipment} user={user} onClose={()=>setTicketOpen(false)} onSubmit={submitTicket}/>
-    <EquipmentDrawer equip={drawer} inspections={inspections} tickets={tickets} onClose={()=>setDrawer(null)} onStart={startSession} canStart={!session}/>
+    <EquipmentDrawer equip={drawer} inspections={inspections} tickets={tickets} onClose={()=>setDrawer(null)} onStart={user&&canInspect(user)?startSession:null} canStart={!session}/>
     {addUserOpen&&canManageUsers(user)&&<AddUser current={user} onClose={()=>setAddUserOpen(false)} onCreated={created=>{setUsers(rows=>[...rows,created]);setAddUserOpen(false);say("User created. They can now sign in and request leave.");}}/>}
     <Toasts items={toasts} onDismiss={dismiss}/>
   </>;

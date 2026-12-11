@@ -4,9 +4,11 @@
 //   POST -> submit a new inspection report
 // ============================================================
 import {
-  sql, requireAuth, ok, created, badRequest, serverError,
+  sql, requireAuth, ok, created, badRequest, forbidden, serverError,
   readBody, inspectionScope, serializeInspection,
 } from '../_lib.js';
+
+import { canInspect } from '../../shared/users.js';
 
 export default requireAuth(async (req, res, user) => {
   try {
@@ -25,6 +27,7 @@ export default requireAuth(async (req, res, user) => {
 
     // ---------------- POST ----------------
     if (req.method === 'POST') {
+      if (!canInspect(user)) return forbidden(res, 'Only technologists and supervisors can record inspections');
       const { equipId, answers, comment } = await readBody(req);
       if (!equipId || !Array.isArray(answers) || answers.length !== 3)
         return badRequest(res, 'equipId and three answers are required');

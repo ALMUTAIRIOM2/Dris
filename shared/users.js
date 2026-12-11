@@ -9,3 +9,6 @@ const has = (user, names) => names.includes(String(user?.username || '').toLower
 const SUPERVISOR_UP = ['Supervisor', 'Manager', 'Operations'];
 export const canManageTickets = user => SUPERVISOR_UP.includes(user?.role) || has(user, ['omar', 'nadeem', 'a.faifi']);
 export const canSeeAllInspections = user => SUPERVISOR_UP.includes(user?.role) || has(user, ['omar', 'a.faifi']);
+// Daily inspections and equipment sessions: hands-on staff only (managers and operations view results).
+export const INSPECTOR_ROLES = ['Technologist', 'Supervisor'];
+export const canInspect = user => INSPECTOR_ROLES.includes(user?.role);
