@@ -449,7 +449,7 @@ function LoginPage({onSignIn}){
     try{ await onSignIn(username.trim(),password); }
     catch(e){ setError(e.message||"Sign in failed"); setBusy(false); } };
   return <div className="min-h-screen flex flex-col lg:flex-row" style={{background:C.canvas,fontFamily:sans}}>
-    <div className="lg:hidden relative overflow-hidden px-6 pt-8 pb-7"
+    <div className="lg:hidden relative overflow-hidden px-6 pt-10 pb-9 sm:px-10 sm:pt-14 sm:pb-12"
       style={{backgroundImage:`linear-gradient(150deg, rgba(7,47,85,0.92) 0%, rgba(3,50,95,0.88) 55%, rgba(4,31,59,0.96) 100%), url(/hospital.jpg)`,backgroundSize:"cover",backgroundPosition:"center"}}>
       <div className="flex items-center gap-3"><img src="/logo.png" alt="RadVision" style={{height:44,objectFit:"contain"}}/>
         <div><div style={{fontFamily:mono,fontSize:18,fontWeight:700,color:"#fff",letterSpacing:".04em"}}>RadVision</div>
@@ -489,7 +489,7 @@ function LoginPage({onSignIn}){
         <div style={{fontSize:11.5,color:"rgba(255,255,255,.38)"}}>Ministry of National Guard Health Affairs</div>
       </div>
     </div>
-  <div className="flex-1 flex items-center justify-center p-6">
+  <div className="flex-1 flex items-start lg:items-center justify-center p-6 pt-10 lg:pt-6">
 
 
 
