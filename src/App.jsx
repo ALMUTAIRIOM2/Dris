@@ -415,7 +415,8 @@ function Sidebar({page,setPage,user,open,setOpen,counts,collapsed,setCollapsed})
         {!collapsed&&<div className="px-2 pb-2.5">
           <div className="flex items-center gap-1.5 mb-1"><Building2 size={11} style={{color:"rgba(255,255,255,.45)"}}/>
             <span style={{fontSize:11,color:"rgba(255,255,255,.55)"}}>King Abdulaziz Medical City</span></div>
-          <div style={{fontFamily:mono,fontSize:10,color:"rgba(255,255,255,.32)"}}>dris.health · v2.4.1</div></div>}
+          <div style={{fontFamily:mono,fontSize:10,color:"rgba(255,255,255,.32)"}}>dris.health · v2.4.1</div>
+          <div className="mt-2 leading-tight" style={{fontSize:10.5,color:"rgba(255,255,255,.45)"}}>Designed &amp; Developed by<div style={{fontSize:11.5,fontWeight:600,color:"rgba(255,255,255,.8)",marginTop:1}}>Omar Almutairi</div></div></div>}
         <button onClick={()=>setCollapsed(!collapsed)} className="hidden lg:flex w-full items-center justify-center gap-2 rounded-lg"
           style={{height:32,background:"rgba(255,255,255,.07)",color:"rgba(255,255,255,.7)",fontSize:12,fontWeight:600}}>
           {collapsed?<ChevronRight size={15}/>:<><ChevronLeft size={15}/> Collapse</>}</button>
@@ -542,6 +543,7 @@ function LoginPage({onSignIn}){
           <img src="/mngha.png" alt="MNGHA" style={{height:28,objectFit:"contain",opacity:.45}}/>
           <span style={{fontSize:11,color:C.faint}}>Ministry of National Guard Health Affairs</span>
         </div>
+        <div className="mt-4 text-center" style={{fontSize:10.5,color:C.faint}}>© {new Date().getFullYear()} DRIS · Developed by <b style={{color:C.muted}}>Omar Almutairi</b></div>
       </div>
     </div>
   </div>;
