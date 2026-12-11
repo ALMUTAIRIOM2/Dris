@@ -266,6 +266,9 @@ function ChartTip({active,payload,label,unit="",name}){
     {name&&<div style={{fontSize:11,color:"rgba(255,255,255,.5)",marginTop:2}}>{name}</div>}
   </div>;
 }
+function BrandMark({size=36}){
+  return <div className="flex items-center justify-center shrink-0" style={{width:size,height:size,borderRadius:size*0.3,background:`linear-gradient(180deg, ${C.railTop}, ${C.rail})`}}><Radiation size={Math.round(size*0.56)} color="#fff" strokeWidth={2}/></div>;
+}
 function Logo({size=36,light=false}){
   return <div className="rounded-xl flex items-center justify-center shrink-0"
     style={{width:size,height:size,background:light?"rgba(255,255,255,.13)":C.blue50,border:`1px solid ${light?"rgba(255,255,255,.2)":C.blue100}`}}>
@@ -1046,7 +1049,7 @@ function SettingsPage({user}){
       </Card>}
       {tab==="about"&&<Card className="p-5" style={{animation:`fadeRise .35s ${EASE}`}}>
         <div className="flex items-center gap-3 mb-5 pb-5" style={{borderBottom:`1px solid ${C.line}`}}>
-          <Logo size={44}/><div><div style={{fontFamily:mono,fontSize:18,fontWeight:700,color:C.ink,letterSpacing:".08em"}}>DRIS</div>
+          <BrandMark size={44}/><div><div style={{fontFamily:mono,fontSize:18,fontWeight:700,color:C.ink,letterSpacing:".08em"}}>DRIS</div>
             <div style={{fontSize:12.5,color:C.muted}}>Improve Safety. Ensure Readiness.</div></div></div>
         <dl className="space-y-3">{[["System","Daily Radiology Inspection & Equipment Management System"],["Version","2.4.1"],
           ["Domain","dris.health"],["Facility","King Abdulaziz Medical City"],
@@ -1369,7 +1372,7 @@ export default function App(){
 
   if(bootstrapping) return <div className="min-h-screen flex items-center justify-center" style={{background:C.canvas,fontFamily:sans}}>
     <div className="flex flex-col items-center gap-4">
-      <Logo size={52}/><div style={{fontSize:14,color:C.muted}}>Loading DRIS…</div></div></div>;
+      <BrandMark size={52}/><div style={{fontSize:14,color:C.muted}}>Loading DRIS…</div></div></div>;
 
   if(!authed||!user) return <LoginPage onSignIn={handleSignIn}/>;
 
