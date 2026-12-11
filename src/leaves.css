@@ -87,3 +87,4 @@
 .lv-slot{display:flex;align-items:center;gap:12px;width:100%;padding:8px 10px;border:1px solid #E2E8F0;border-radius:10px;background:#fff;text-align:left;cursor:pointer;font:inherit}
 .lv-slot.selected{border-color:#2563EB;box-shadow:0 0 0 2px #BFDBFE}.lv-slot:disabled{opacity:.5;cursor:not-allowed}
 .lv-slot-dates{flex:1;font-size:13px;color:#2563EB}.lv-slot-state{font-size:12px;font-weight:600;color:#15803D}.lv-slot-state.booked{color:#B91C1C}
+.lv-slot-mark{background:#FEF08A;color:#2563EB;padding:2px 6px;border-radius:4px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
