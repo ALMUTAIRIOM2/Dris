@@ -120,3 +120,77 @@ html.dark .lv-slot.selected { border-color:var(--accent,#3D8FE6); box-shadow:0 0
 .lv-rank{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:999px;font-size:10.5px;font-weight:700;background:#eef2f6;color:#475569;vertical-align:1px}.lv-rank.first{background:var(--accent-50,#e8f1fb);color:var(--accent-deep,#0b4f9c)}
 html.dark .lv-rank{background:#243244;color:#cbd5e1}html.dark .lv-rank.first{background:rgba(59,130,246,.18);color:#93c5fd}
 .lv-form label.lv-check{flex-direction:row;align-items:flex-start;gap:10px;font-size:13px;padding:12px;border:1px solid #cedae8;border-radius:10px;cursor:pointer}.lv-form label.lv-check input{width:18px;height:18px;padding:0;margin-top:1px;flex:none;accent-color:var(--accent,#0a66c2)}.lv-form label.lv-check small{display:block;font-weight:400;font-size:12px;opacity:.7;margin-top:2px}html.dark .lv-form label.lv-check{border-color:#2b3a4e}
+
+/* ── DRIS redesign tokens (presentation only) ── */
+.leaves { color:#202B36; }
+.lv-heading { border-bottom:1px solid #DCE1E6; padding-bottom:16px; margin-bottom:20px; }
+.lv-heading h1 { font-size:23px; font-weight:600; letter-spacing:0; }
+.lv-heading p:not(.lv-eyebrow), .lv-hint { color:#526170; font-size:14px; }
+.lv-eyebrow { font-size:13px; font-weight:500; letter-spacing:0; text-transform:none; color:#526170; }
+.lv-button { border-color:#C7D0D9; border-radius:4px; min-height:38px; padding:7px 14px; color:#202B36; font-size:14px; font-weight:500; }
+.lv-button:hover { background:#F5F6F8; }
+.lv-button.primary { background:var(--accent,#155A8A); border-color:var(--accent,#155A8A); }
+.lv-button.primary:hover { background:var(--accent-deep,#104B74); }
+.lv-button.danger { color:#B42318; border-color:#E8B4AE; background:#fff; }
+.leaves button:focus-visible, .leave-dialog button:focus-visible { outline:2px solid var(--accent,#155A8A); outline-offset:2px; }
+.lv-tabs { border-color:#DCE1E6; gap:0; overflow-x:auto; }
+.lv-tabs button { font-size:14px; font-weight:500; color:#526170; min-height:44px; white-space:nowrap; }
+.lv-card { border-color:#DCE1E6; border-radius:4px; box-shadow:none; }
+.lv-stats span { color:#526170; font-size:13px; font-weight:500; }
+.lv-stats strong { font-size:26px; font-weight:600; font-variant-numeric:tabular-nums; }
+.lv-stats small { color:#606D79; font-size:12px; }
+.lv-toolbar h2 { font-size:17px; font-weight:600; }
+.lv-toolbar input, .lv-toolbar select, .lv-form input, .lv-form select, .lv-form textarea { border-color:#C7D0D9; border-radius:4px; font-size:var(--input-fs,14px); min-height:38px; color:#202B36; }
+.lv-toolbar input:focus, .lv-toolbar select:focus, .lv-form input:focus, .lv-form select:focus, .lv-form textarea:focus { border-color:var(--accent,#155A8A); box-shadow:0 0 0 2px var(--accent-50,#EAF1F7); }
+.lv-table { font-size:14px; }
+.lv-table th { background:#F8FAFB; color:#3A4754; font-size:12.5px; text-transform:none; letter-spacing:0; border-bottom:1px solid #DCE1E6; }
+.lv-table td { padding:13px 16px; border-color:#E6EAEE; }
+.lv-table small, .lv-day-detail small { color:#526170; font-size:12.5px; }
+.lv-table summary { color:var(--accent,#155A8A); font-size:12.5px; }
+.lv-badge { border-radius:0; padding:0; background:none !important; font-size:13px; font-weight:500; color:#202B36 !important; align-items:center; gap:6px; }
+.lv-badge::before { content:""; width:8px; height:8px; flex:none; background:currentColor; }
+.lv-badge.pending::before { background:#985500; } .lv-badge.approved::before { background:#18734C; }
+.lv-badge.rejected::before { background:#B42318; } .lv-badge.cancelled::before { background:#8A96A3; }
+.lv-empty { color:#526170; font-size:14px; } .lv-empty h2 { color:#202B36; }
+.lv-notice, .lv-error { border-radius:4px; font-size:14px; border-left:3px solid; }
+.lv-notice { background:#EAF4EE; color:#135C3D; border-color:#18734C; }
+.lv-error { background:#FBEDEB; color:#8E1C13; border-color:#B42318; }
+.lv-weekday { color:#3A4754; background:#F8FAFB; font-size:12px; }
+.lv-day { border-color:#E6EAEE; }
+.lv-day:hover { background:#F5F6F8; }
+.lv-day.selected { box-shadow:inset 0 0 0 2px var(--accent,#155A8A); }
+.lv-day.today .lv-day-number { color:var(--accent,#155A8A); font-weight:700; }
+.lv-day-number { font-size:13px; font-variant-numeric:tabular-nums; }
+.lv-calendar-person { font-size:11px; border-radius:2px; background:#EAF4EE; color:#135C3D; }
+.lv-day small { color:#526170; font-size:11px; }
+.lv-day-detail h2 { font-size:16px; font-weight:600; }
+.lv-day-detail p { color:#526170; }
+.leave-dialog { border-color:#C7D0D9; border-radius:6px; border-top:3px solid #103451; box-shadow:0 18px 48px rgba(16,52,81,.22); color:#202B36; }
+.leave-dialog::backdrop { background:rgba(16,30,45,.5); backdrop-filter:none; }
+.leave-dialog-head h2 { font-size:17px; font-weight:600; }
+.lv-icon { min-width:40px; min-height:40px; display:inline-flex; align-items:center; justify-content:center; color:#526170; }
+.lv-form label { font-size:13px; font-weight:500; color:#202B36; }
+.lv-form footer { border-color:#DCE1E6; }
+.lv-duration { border-radius:4px; }
+.lv-slot { border-color:#C7D0D9; border-radius:4px; min-height:44px; }
+.lv-slot.selected { border-color:var(--accent,#155A8A); box-shadow:inset 3px 0 0 var(--accent,#155A8A); }
+.lv-slot-dates { color:#155A8A; font-variant-numeric:tabular-nums; }
+.lv-slot-state { color:#18734C; } .lv-slot-state.booked { color:#B42318; }
+.lv-slot-badge.long { background:#EAF1F7; color:#104B74; } .lv-slot-badge.short { background:#EAF4EE; color:#135C3D; }
+.lv-rank { border-radius:2px; font-size:11.5px; font-weight:600; }
+.lv-swap { border-color:#E6EAEE; }
+.lv-form label.lv-check { border-color:#C7D0D9; border-radius:4px; }
+@media(max-width:600px){ .lv-heading h1{font-size:22px} .lv-tabs button{font-size:14px;padding:10px 12px} .lv-stats{grid-template-columns:repeat(2,minmax(0,1fr))} .lv-stats strong{font-size:22px} .lv-stats small{font-size:12px} }
+html.dark .leaves, html.dark .leave-dialog { color:#E3E8ED; }
+html.dark .lv-heading { border-color:#2A3744; }
+html.dark .lv-heading p:not(.lv-eyebrow), html.dark .lv-hint, html.dark .lv-eyebrow, html.dark .lv-stats span, html.dark .lv-tabs button { color:#A3AFBB; }
+html.dark .lv-card, html.dark .lv-button, html.dark .leave-dialog, html.dark .lv-toolbar input, html.dark .lv-toolbar select, html.dark .lv-form input, html.dark .lv-form select, html.dark .lv-form textarea, html.dark .lv-slot { background:#16202B; border-color:#2F3D4B; color:#E3E8ED; }
+html.dark .lv-button.primary { color:#0C1621; }
+html.dark .lv-button.danger { background:#16202B; color:#F08A80; border-color:#5A2A26; }
+html.dark .lv-table th, html.dark .lv-weekday, html.dark .lv-day.blank { background:#1B2733; color:#C5CED7; }
+html.dark .lv-table td, html.dark .lv-day, html.dark .lv-swap, html.dark .lv-tabs { border-color:#2A3744; }
+html.dark .lv-badge { color:#E3E8ED !important; }
+html.dark .lv-notice { background:#12281E; color:#8FD6B1; } html.dark .lv-error { background:#2E1513; color:#F3A79F; }
+html.dark .lv-form label { color:#E3E8ED; }
+html.dark .leave-dialog { border-top-color:#6FA8DC; }
+html.dark .lv-slot-dates { color:#8BBAE4; }

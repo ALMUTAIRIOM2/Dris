@@ -5,7 +5,7 @@ import { api } from './api.js';
 const read = (k, d) => { try { return localStorage.getItem(k) || d; } catch { return d; } };
 export const TEXT_SIZES = { small: 0.9, normal: 1, large: 1.12, xlarge: 1.25 };
 export const ACCENTS = {
-  blue:   { light: ['#0A66C2', '#0857A6', '#EBF3FC', '#D4E6F9'], dark: ['#3D8FE6', '#2F7BD0', '#12304F', '#183C62'] },
+  blue:   { light: ['#155A8A', '#104B74', '#EAF1F7', '#D3E2EE'], dark: ['#6FA8DC', '#8BBAE4', '#1B2F43', '#24405A'] },
   purple: { light: ['#6D28D9', '#5B21B6', '#F3EEFD', '#E4D8FB'], dark: ['#8B5CF6', '#7C3AED', '#2A1E4A', '#352760'] },
   teal:   { light: ['#0F766E', '#115E59', '#E6F5F3', '#CCEBE7'], dark: ['#14B8A6', '#0D9488', '#0D3533', '#124541'] },
   rose:   { light: ['#BE185D', '#9D174D', '#FCEEF4', '#F9D9E7'], dark: ['#EC4899', '#DB2777', '#3D1530', '#4F1B3D'] },

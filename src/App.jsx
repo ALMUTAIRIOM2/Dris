@@ -54,25 +54,28 @@ const readDark = () => (() => { try { const t = localStorage.getItem(THEME_KEY);
 let DARK_MODE = readDark();
 // Preferences apply live: save, then tell the app to recolour and re-render (no reload, same page).
 const toggleTheme = () => { try { localStorage.setItem(THEME_KEY, DARK_MODE ? "light" : "dark"); } catch {} window.dispatchEvent(new Event("dris-prefs")); };
+/* DRIS design tokens — one place for every colour (light and dark). */
 const DARK = {
-  paper:"#132235", canvas:"#0B1726", sunken:"#1A2C42", line:"#223650", lineStrong:"#2E4662",
-  ink:"#E6EDF5", ink2:"#B8C7D7", muted:"#8DA0B5", faint:"#62788F",
-  rail:"#06182B", railTop:"#0A2440", tip:"#26384D",
-  blue:"#3D8FE6", blueDeep:"#2F7BD0", blue50:"#12304F", blue100:"#183C62",
-  green:"#3CC17E", green50:"#0F3324", amber:"#F0A040", amber50:"#3A2810",
-  red:"#F0685C", red50:"#3D1714", grey:"#94A6B8", grey50:"#1E2D3E",
+  paper:"#16202B", canvas:"#10171F", sunken:"#1C2834", surface2:"#1A2530", line:"#2A3846", lineStrong:"#3A4A5A",
+  ink:"#E3E8ED", ink2:"#C2CCD6", muted:"#A3AFBB", faint:"#8794A1",
+  rail:"#0C1D2D", railTop:"#0C1D2D", railLine:"rgba(255,255,255,.08)", tip:"#2A3846",
+  blue:"#6FA8DC", blueDeep:"#8BBAE4", blue50:"#1B2F43", blue100:"#24405A",
+  green:"#4CB582", green50:"#16302A", amber:"#E0A450", amber50:"#33291A",
+  red:"#EC7A70", red50:"#3A1F1E", grey:"#98A4B0", grey50:"#222E3A", info:"#6FA8DC",
 };
 const LIGHT = {
-  tip:"#0D1F33", paper:"#FFFFFF", canvas:"#F4F7FB", sunken:"#EDF2F8", line:"#E2E9F2", lineStrong:"#CEDAE8",
-  ink:"#0D1F33", ink2:"#35506B", muted:"#64798F", faint:"#8FA2B5",
-  rail:"#072F55", railTop:"#0A3D6B",
-  blue:"#0A66C2", blueDeep:"#0857A6", blue50:"#EBF3FC", blue100:"#D4E6F9",
-  green:"#13804A", green50:"#E6F4EC", amber:"#B15C09", amber50:"#FDF2E3",
-  red:"#B42318", red50:"#FDECEA", grey:"#7C8EA0", grey50:"#EEF2F6",
+  tip:"#202B36", paper:"#FFFFFF", canvas:"#F5F6F8", sunken:"#EEF1F4", surface2:"#F8FAFB", line:"#DCE1E6", lineStrong:"#C7D0D9",
+  ink:"#202B36", ink2:"#3A4754", muted:"#526170", faint:"#606D79",
+  rail:"#103451", railTop:"#103451", railLine:"rgba(255,255,255,.1)",
+  blue:"#155A8A", blueDeep:"#104B74", blue50:"#EAF1F7", blue100:"#D3E2EE",
+  green:"#18734C", green50:"#E8F3EE", amber:"#985500", amber50:"#FBF1E2",
+  red:"#B42318", red50:"#FBEAE8", grey:"#606D79", grey50:"#EEF1F4", info:"#175C91",
 };
 const C = {};
 let ZOOM = 1;
 const STATUS = {};
+// Shared type scale.
+const T = { title:23, section:16, sub:15, body:14, small:13, label:13, tiny:12 };
 const inputStyle = {};
 function applyPrefs() {
   DARK_MODE = readDark();
@@ -84,14 +87,15 @@ function applyPrefs() {
     Reserved:{fg:C.amber,bg:C.amber50,dot:C.amber}, Maintenance:{fg:C.red,bg:C.red50,dot:C.red},
     Offline:{fg:C.grey,bg:C.grey50,dot:C.grey},
   });
-  Object.assign(inputStyle, {fontFamily:sans,background:C.paper,border:`1px solid ${C.line}`,color:C.ink,borderRadius:8,
-    padding:"9px 11px",width:"100%",fontSize:13.5,outline:"none",transition:"all .18s cubic-bezier(.16,1,.3,1)"});
+  Object.assign(inputStyle, {fontFamily:sans,background:C.paper,border:`1px solid ${C.lineStrong}`,color:C.ink,borderRadius:4,
+    padding:"8px 10px",minHeight:38,width:"100%",fontSize:"var(--input-fs,14px)",outline:"none",transition:"border-color .15s"});
 }
+// Elevation is used only for floating layers (menus, dialogs).
 const E = {
-  e1:"0 1px 2px rgba(13,31,51,.06)",
-  e2:"0 2px 6px rgba(13,31,51,.07), 0 1px 2px rgba(13,31,51,.04)",
-  e3:"0 10px 28px rgba(13,31,51,.13), 0 2px 6px rgba(13,31,51,.06)",
-  e4:"0 24px 60px rgba(13,31,51,.22), 0 4px 12px rgba(13,31,51,.08)",
+  e1:"none",
+  e2:"none",
+  e3:"0 6px 18px rgba(16,52,81,.14), 0 1px 3px rgba(16,52,81,.08)",
+  e4:"0 16px 40px rgba(16,52,81,.22), 0 2px 6px rgba(16,52,81,.08)",
 };
 const EASE = "cubic-bezier(.16,1,.3,1)";
 const sans = "'IBM Plex Sans', system-ui, sans-serif";
@@ -121,48 +125,45 @@ function useCountUp(target,duration=800){
 /* ═══ PRIMITIVES ═══ */
 function Card({children,className="",style={},hover=false,...rest}){
   const [h,setH]=useState(false);
-  return <div className={`rounded-xl ${className}`}
+  return <div className={`rounded ${className}`}
     onMouseEnter={()=>hover&&setH(true)} onMouseLeave={()=>hover&&setH(false)}
-    style={{background:C.paper,border:`1px solid ${h?C.lineStrong:C.line}`,boxShadow:h?E.e2:E.e1,
-      transform:h?"translateY(-2px)":"none",transition:`all .28s ${EASE}`,...style}} {...rest}>{children}</div>;
+    style={{background:C.paper,border:`1px solid ${h?C.lineStrong:C.line}`,transition:"border-color .15s",...style}} {...rest}>{children}</div>;
 }
 function Tag({children,tone}){
-  return <span className="inline-flex items-center px-1.5 py-0.5 rounded"
-    style={{fontFamily:mono,fontSize:11,letterSpacing:".02em",
-      background:tone==="blue"?C.blue50:C.sunken,color:tone==="blue"?C.blueDeep:C.muted,
+  return <span className="inline-flex items-center px-1.5 rounded-sm whitespace-nowrap"
+    style={{fontFamily:mono,fontSize:12,lineHeight:"20px",fontWeight:500,
+      background:tone==="blue"?C.blue50:C.surface2,color:tone==="blue"?C.blueDeep:C.ink2,
       border:`1px solid ${tone==="blue"?C.blue100:C.line}`}}>{children}</span>;
 }
 function StatusBadge({status}){
-  const s=STATUS[status]||STATUS.Offline; const live=status==="In Use";
-  return <span className="inline-flex items-center gap-1.5 rounded-full px-2 py-1"
-    style={{background:s.bg,color:s.fg,fontSize:11.5,fontWeight:600,whiteSpace:"nowrap"}}>
-    {live?<span className="relative flex h-1.5 w-1.5">
-      <span className="absolute inline-flex h-full w-full rounded-full opacity-70" style={{background:s.dot,animation:"ping 1.6s cubic-bezier(0,0,.2,1) infinite"}}/>
-      <span className="relative inline-flex rounded-full h-1.5 w-1.5" style={{background:s.dot}}/></span>
-      :<span className="h-1.5 w-1.5 rounded-full" style={{background:s.dot}}/>}{status}</span>;
+  const s=STATUS[status]||STATUS.Offline;
+  return <span className="dris-status inline-flex items-center gap-1.5"
+    style={{color:s.fg,fontSize:13,fontWeight:500,whiteSpace:"nowrap"}}>
+    <span aria-hidden="true" style={{width:8,height:8,borderRadius:2,background:s.dot,flex:"none"}}/>{status}</span>;
 }
 function Priority({value}){
   const m={Critical:[C.red,C.red50],High:[C.amber,C.amber50],Medium:[C.blue,C.blue50],Low:[C.muted,C.grey50]};
   const [fg,bg]=m[value]||m.Low;
-  return <span className="px-1.5 py-0.5 rounded" style={{background:bg,color:fg,fontSize:11,fontWeight:600}}>{value}</span>;
+  return <span className="inline-flex items-center gap-1.5" style={{color:fg,fontSize:13,fontWeight:500}}><span aria-hidden="true" style={{width:3,height:12,borderRadius:1,background:fg}}/>{value}</span>;
 }
 function Button({children,variant="primary",size="md",icon:Icon,iconRight:IconR,disabled,onClick,className="",full}){
   const [h,setH]=useState(false);
-  const sizes={xs:"px-2 py-1 gap-1",sm:"px-2.5 py-1.5 gap-1.5",md:"px-3.5 py-2 gap-2",lg:"px-5 py-2.5 gap-2"};
-  const fs={xs:12,sm:13,md:13.5,lg:15};
+  const sizes={xs:"px-2 gap-1",sm:"px-3 gap-1.5",md:"px-3.5 gap-2",lg:"px-4 gap-2"};
+  const hts={xs:28,sm:34,md:38,lg:42};
+  const fs={xs:12.5,sm:13.5,md:14,lg:15};
   const V={
-    primary:{background:h?C.blueDeep:C.blue,color:"#fff",border:"1px solid transparent",boxShadow:h?E.e2:E.e1},
-    secondary:{background:h?C.canvas:C.paper,color:C.ink,border:`1px solid ${h?C.lineStrong:C.line}`,boxShadow:E.e1},
+    primary:{background:h?C.blueDeep:C.blue,color:DARK_MODE?"#0C1D2D":"#fff",border:`1px solid ${h?C.blueDeep:C.blue}`},
+    secondary:{background:h?C.surface2:C.paper,color:C.ink,border:`1px solid ${h?C.faint:C.lineStrong}`},
     quiet:{background:h?C.sunken:"transparent",color:C.ink2,border:"1px solid transparent"},
     ghost:{background:h?C.sunken:"transparent",color:C.muted,border:"1px solid transparent"},
-    danger:{background:h?"#9E1F14":C.red,color:"#fff",border:"1px solid transparent"},
+    danger:{background:h?"#932015":C.red,color:"#fff",border:"1px solid transparent"},
   };
   return <button onClick={disabled?undefined:onClick} disabled={disabled}
     onMouseEnter={()=>setH(true)} onMouseLeave={()=>setH(false)}
-    className={`inline-flex items-center justify-center rounded-lg font-semibold ${sizes[size]} ${full?"w-full":""} ${className}`}
-    style={{...V[variant],fontSize:fs[size],fontFamily:sans,opacity:disabled?.5:1,cursor:disabled?"not-allowed":"pointer",
-      transition:`all .18s ${EASE}`,transform:h&&!disabled?"translateY(-1px)":"none"}}>
-    {Icon&&<Icon size={size==="lg"?17:15} strokeWidth={2.2}/>}{children}{IconR&&<IconR size={size==="lg"?17:15} strokeWidth={2.2}/>}
+    className={`dris-btn inline-flex items-center justify-center rounded font-medium ${sizes[size]} ${full?"w-full":""} ${className}`}
+    style={{...V[variant],minHeight:hts[size],fontSize:fs[size],fontFamily:sans,opacity:disabled?.5:1,cursor:disabled?"not-allowed":"pointer",
+      transition:"background .15s, border-color .15s",whiteSpace:"nowrap"}}>
+    {Icon&&<Icon size={size==="lg"?17:15} strokeWidth={2}/>}{children}{IconR&&<IconR size={size==="lg"?17:15} strokeWidth={2}/>}
   </button>;
 }
 function Tip({label,children,side="top"}){
@@ -177,32 +178,32 @@ function Tip({label,children,side="top"}){
 applyPrefs();
 function Field({label,children,hint,required}){
   return <label className="block">
-    <span className="flex items-center gap-1 mb-1.5" style={{fontSize:11,fontWeight:700,color:C.muted,letterSpacing:".07em",textTransform:"uppercase"}}>
-      {label}{required&&<span style={{color:C.red}}>*</span>}</span>
-    {children}{hint&&<span className="block mt-1.5" style={{fontSize:12,color:C.faint}}>{hint}</span>}
+    <span className="flex items-center gap-1 mb-1.5" style={{fontSize:T.label,fontWeight:500,color:C.ink2}}>
+      {label}{required&&<span style={{color:C.red}} aria-label="required">*</span>}</span>
+    {children}{hint&&<span className="block mt-1.5" style={{fontSize:12.5,color:C.muted}}>{hint}</span>}
   </label>;
 }
 function Segmented({options,value,onChange,size="md"}){
-  return <div className="inline-flex p-0.5 rounded-lg" style={{background:C.sunken,border:`1px solid ${C.line}`}}>
+  return <div className="dris-seg inline-flex max-w-full overflow-x-auto rounded" style={{border:`1px solid ${C.lineStrong}`,background:C.paper}}>
     {options.map(o=>{ const val=o.value??o; const label=o.label??o; const on=value===val;
       return <button key={val} onClick={()=>onChange(val)}
-        className={`rounded-md font-semibold ${size==="sm"?"px-2.5 py-1":"px-3 py-1.5"}`}
-        style={{fontSize:size==="sm"?12:13,background:on?C.paper:"transparent",color:on?C.ink:C.muted,
-          boxShadow:on?E.e1:"none",transition:`all .2s ${EASE}`}}>
-        {o.icon&&<o.icon size={13} className="inline mr-1.5 -mt-0.5"/>}{label}
-        {o.count!==undefined&&<span className="ml-1.5" style={{fontFamily:mono,opacity:.65,fontSize:11}}>{o.count}</span>}
+        aria-pressed={on}
+        className={`font-medium whitespace-nowrap ${size==="sm"?"px-2.5":"px-3"}`}
+        style={{minHeight:size==="sm"?30:34,fontSize:size==="sm"?12.5:13.5,background:on?C.blue50:"transparent",color:on?C.blueDeep:C.muted,
+          boxShadow:on?`inset 0 -2px 0 ${C.blue}`:"none",borderRight:`1px solid ${C.line}`,transition:"background .15s"}}>
+        {o.icon&&<o.icon size={14} className="inline mr-1.5 -mt-0.5"/>}{label}
+        {o.count!==undefined&&<span className="ml-1.5" style={{fontVariantNumeric:"tabular-nums",opacity:.75,fontSize:12}}>{o.count}</span>}
       </button>; })}
   </div>;
 }
 function Skeleton({w="100%",h=14,r=6,className=""}){
-  return <div className={className} style={{width:w,height:h,borderRadius:r,
-    background:`linear-gradient(90deg, ${C.sunken} 25%, #F7FAFD 50%, ${C.sunken} 75%)`,
-    backgroundSize:"200% 100%",animation:"shimmer 1.4s ease-in-out infinite"}}/>;
+  return <div className={className} aria-hidden="true" style={{width:w,height:h,borderRadius:Math.min(r,3),
+    background:C.sunken,animation:"pulseSoft 1.6s ease-in-out infinite"}}/>;
 }
 function Progress({value,tone=C.blue,height=5}){
-  const v=useCountUp(value,900);
-  return <div className="w-full rounded-full overflow-hidden" style={{height,background:C.sunken}}>
-    <div className="h-full rounded-full" style={{width:`${v}%`,background:tone,transition:`background .3s ${EASE}`}}/></div>;
+  const v=Math.max(0,Math.min(100,value||0));
+  return <div className="w-full overflow-hidden" role="progressbar" aria-valuenow={Math.round(v)} aria-valuemin={0} aria-valuemax={100} style={{height,background:C.sunken,borderRadius:2}}>
+    <div className="h-full" style={{width:`${v}%`,background:tone,borderRadius:2,transition:"width .3s"}}/></div>;
 }
 function Sparkline({data,color=C.blue,w=68,h=24}){
   if(!data||!data.length) return null;
@@ -227,47 +228,53 @@ function Modal({open,onClose,title,subtitle,children,footer,width="max-w-lg",ico
     window.addEventListener("keydown",h); return ()=>window.removeEventListener("keydown",h); },[open,onClose]);
   if(!open) return null;
   return <div className="fixed inset-0 z-50 flex items-center justify-center p-4"
-    style={{background:"rgba(13,31,51,.5)",backdropFilter:"blur(3px)",animation:`fadeIn .2s ${EASE}`}} onClick={onClose}>
-    <div className={`w-full ${width} rounded-2xl overflow-hidden`} style={{background:C.paper,boxShadow:E.e4,animation:`modalIn .32s ${EASE}`,zoom:ZOOM}} onClick={e=>e.stopPropagation()}>
-      <div className="flex items-start gap-3 px-6 py-4" style={{borderBottom:`1px solid ${C.line}`}}>
-        {Icon&&<div className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0" style={{background:C.blue50}}><Icon size={18} style={{color:C.blue}}/></div>}
+    style={{background:"rgba(16,32,48,.55)",animation:`fadeIn .15s ease`}} onClick={onClose}>
+    <div role="dialog" aria-modal="true" aria-label={title} className={`dris-dialog w-full ${width} overflow-hidden`} style={{background:C.paper,borderRadius:6,boxShadow:E.e4,animation:`fadeIn .15s ease`,zoom:ZOOM}} onClick={e=>e.stopPropagation()}>
+      <div className="flex items-start gap-3 px-5 py-3.5" style={{borderBottom:`1px solid ${C.line}`,borderTop:`3px solid ${C.rail}`}}>
+        {Icon&&<Icon size={18} className="shrink-0 mt-0.5" style={{color:C.blue}}/>}
         <div className="flex-1 min-w-0">
-          <h3 style={{fontSize:15.5,fontWeight:700,color:C.ink,letterSpacing:"-.01em"}}>{title}</h3>
-          {subtitle&&<p className="mt-0.5" style={{fontSize:13,color:C.muted}}>{subtitle}</p>}
+          <h3 style={{fontSize:T.section,fontWeight:600,color:C.ink}}>{title}</h3>
+          {subtitle&&<p className="mt-0.5" style={{fontSize:T.small,color:C.muted}}>{subtitle}</p>}
         </div>
-        <button onClick={onClose} className="p-1.5 rounded-lg shrink-0" style={{color:C.faint}}><X size={17}/></button>
+        <button onClick={onClose} aria-label="Close" className="dris-icon-btn rounded shrink-0" style={{color:C.muted}}><X size={18}/></button>
       </div>
-      <div className="px-6 py-5 overflow-y-auto" style={{maxHeight:"60vh"}}>{children}</div>
-      {footer&&<div className="px-6 py-3.5 flex justify-end gap-2" style={{borderTop:`1px solid ${C.line}`,background:C.canvas}}>{footer}</div>}
+      <div className="px-5 py-4 overflow-y-auto" style={{maxHeight:"min(64vh, calc(100dvh - 180px))"}}>{children}</div>
+      {footer&&<div className="px-5 py-3 flex flex-wrap justify-end gap-2" style={{borderTop:`1px solid ${C.line}`,background:C.surface2}}>{footer}</div>}
     </div>
   </div>;
 }
 function Empty({icon:Icon,title,body,action}){
-  return <div className="flex flex-col items-center justify-center py-16 px-6 text-center">
-    <div className="w-14 h-14 rounded-2xl flex items-center justify-center mb-4" style={{background:C.canvas,border:`1px solid ${C.line}`}}>
-      <Icon size={24} style={{color:C.faint}} strokeWidth={1.8}/></div>
-    <p style={{fontSize:14.5,fontWeight:600,color:C.ink}}>{title}</p>
-    <p className="mt-1.5 max-w-sm" style={{fontSize:13,color:C.muted,lineHeight:1.6}}>{body}</p>
-    {action&&<div className="mt-5">{action}</div>}
+  return <div className="flex flex-col items-center justify-center py-10 px-6 text-center">
+    <Icon size={22} style={{color:C.faint}} strokeWidth={1.8} aria-hidden="true"/>
+    <p className="mt-3" style={{fontSize:T.body,fontWeight:600,color:C.ink}}>{title}</p>
+    <p className="mt-1 max-w-sm" style={{fontSize:T.small,color:C.muted,lineHeight:1.55}}>{body}</p>
+    {action&&<div className="mt-4">{action}</div>}
   </div>;
 }
+/* Inline notice: plain surface with a semantic left rule (info, warning, danger, neutral). */
+function Note({tone="info",icon:Icon=Info,children,className=""}){
+  const col={info:C.info,warning:C.amber,danger:C.red,neutral:C.muted}[tone]||C.info;
+  return <div role="note" className={`flex items-start gap-3 px-4 py-3 rounded ${className}`} style={{background:C.paper,border:`1px solid ${C.line}`,borderLeft:`4px solid ${col}`}}>
+    <Icon size={17} className="shrink-0 mt-0.5" style={{color:col}} aria-hidden="true"/>
+    <div className="min-w-0 flex-1" style={{fontSize:13.5,color:C.ink2,lineHeight:1.55}}>{children}</div></div>;
+}
 function PageHead({eyebrow,kicker,title,desc,action,crumbs}){
-  return <div className="mb-6">
-    {crumbs&&<div className="flex items-center gap-1.5 mb-2.5" style={{fontSize:12,color:C.faint}}>
-      {crumbs.map((c,i)=><React.Fragment key={c}>{i>0&&<ChevronRight size={12}/>}
-        <span style={{color:i===crumbs.length-1?C.muted:C.faint}}>{c}</span></React.Fragment>)}</div>}
-    <div className="flex flex-wrap items-end justify-between gap-3">
-      <div>{kicker&&<div className="flex items-center gap-1.5" style={{fontSize:13.5,fontWeight:600,color:C.muted,marginBottom:6}}><Calendar size={14} style={{color:C.blue}}/>{kicker}</div>}{eyebrow&&<div style={{fontFamily:mono,fontSize:11,fontWeight:600,color:C.blue,letterSpacing:".12em",textTransform:"uppercase",marginBottom:5}}>{eyebrow}</div>}
-        <h1 style={{fontSize:22,fontWeight:700,color:C.ink,letterSpacing:"-.02em",lineHeight:1.2}}>{title}</h1>
-        {desc&&<p className="mt-1.5" style={{fontSize:13.5,color:C.muted}}>{desc}</p>}</div>
+  return <div className="dris-pagehead mb-5 pb-4" style={{borderBottom:`1px solid ${C.line}`}}>
+    {crumbs&&<nav aria-label="Breadcrumb" className="flex items-center gap-1.5 mb-2" style={{fontSize:T.tiny+.5,color:C.muted}}>
+      {crumbs.map((c,i)=><React.Fragment key={c}>{i>0&&<ChevronRight size={12} aria-hidden="true"/>}
+        <span style={{color:i===crumbs.length-1?C.ink2:C.muted}}>{c}</span></React.Fragment>)}</nav>}
+    <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
+      <div className="min-w-0">{(kicker||eyebrow)&&<div className="flex flex-wrap items-center gap-x-2 gap-y-1 mb-1" style={{fontSize:T.small,color:C.muted}}>{kicker&&<span className="inline-flex items-center gap-1.5" style={{fontWeight:500,color:C.ink2}}><Calendar size={14} aria-hidden="true" style={{color:C.blue}}/>{kicker}</span>}{kicker&&eyebrow&&<span aria-hidden="true">·</span>}{eyebrow&&<span>{eyebrow}</span>}</div>}
+        <h1 style={{fontSize:T.title,fontWeight:600,color:C.ink,letterSpacing:"-.01em",lineHeight:1.25}}>{title}</h1>
+        {desc&&<p className="mt-1" style={{fontSize:T.body,color:C.muted}}>{desc}</p>}</div>
       {action}
     </div>
   </div>;
 }
 function SubHead({title,desc,action}){
-  return <div className="flex items-end justify-between gap-3 mb-4">
-    <div><h2 style={{fontSize:15,fontWeight:700,color:C.ink,letterSpacing:"-.01em"}}>{title}</h2>
-      {desc&&<p className="mt-0.5" style={{fontSize:12.5,color:C.muted}}>{desc}</p>}</div>{action}
+  return <div className="flex flex-wrap items-end justify-between gap-3 mb-3">
+    <div className="min-w-0"><h2 style={{fontSize:T.section,fontWeight:600,color:C.ink}}>{title}</h2>
+      {desc&&<p className="mt-0.5" style={{fontSize:T.small,color:C.muted}}>{desc}</p>}</div>{action}
   </div>;
 }
 function DataTable({columns,rows,empty,dense,onRowClick}){
@@ -277,29 +284,29 @@ function DataTable({columns,rows,empty,dense,onRowClick}){
     return [...rows].sort((a,b)=>{ const av=col.sortVal?col.sortVal(a):a[sort.key]; const bv=col.sortVal?col.sortVal(b):b[sort.key];
       if(av===bv) return 0; return (av>bv?1:-1)*(sort.dir==="asc"?1:-1); });
   },[rows,sort,columns]);
-  const pad=dense?"px-4 py-2":"px-4 py-3";
+  const pad=dense?"px-3 py-2":"px-4 py-2.5";
   if(!rows.length) return empty||null;
   return <div className="overflow-x-auto"><table className="w-full" style={{borderCollapse:"separate",borderSpacing:0}}>
     <thead><tr>{columns.map(c=>{ const on=sort.key===c.key;
       return <th key={c.key} className={`${pad} text-left sticky top-0 z-10`}
-        style={{background:C.canvas,borderBottom:`1px solid ${C.line}`,fontSize:11,fontWeight:700,color:C.muted,
-          letterSpacing:".06em",textTransform:"uppercase",width:c.width,whiteSpace:"nowrap",cursor:c.sortable?"pointer":"default"}}
+        scope="col" aria-sort={on?(sort.dir==="asc"?"ascending":"descending"):undefined}
+        style={{background:C.surface2,borderBottom:`1px solid ${C.lineStrong}`,fontSize:12.5,fontWeight:600,color:C.ink2,
+          width:c.width,whiteSpace:"nowrap",cursor:c.sortable?"pointer":"default"}}
         onClick={()=>c.sortable&&setSort({key:c.key,dir:on&&sort.dir==="asc"?"desc":"asc"})}>
         <span className="inline-flex items-center gap-1.5">{c.label}
           {c.sortable&&(on?(sort.dir==="asc"?<ChevronUp size={12} style={{color:C.blue}}/>:<ChevronDown size={12} style={{color:C.blue}}/>):<ChevronsUpDown size={12} style={{color:C.faint,opacity:.6}}/>)}</span>
       </th>; })}</tr></thead>
     <tbody>{sorted.map((r,i)=><tr key={r.id||i} onClick={()=>onRowClick&&onRowClick(r)}
-      style={{cursor:onRowClick?"pointer":"default",transition:`background .15s ${EASE}`,
-        animation:`fadeRise .4s ${EASE} both`,animationDelay:`${Math.min(i*22,260)}ms`}}
-      onMouseEnter={e=>e.currentTarget.style.background=C.canvas} onMouseLeave={e=>e.currentTarget.style.background="transparent"}>
-      {columns.map(c=><td key={c.key} className={pad} style={{borderBottom:`1px solid ${C.line}`,fontSize:13.5,color:C.ink,verticalAlign:"middle"}}>
+      style={{cursor:onRowClick?"pointer":"default",transition:"background .12s",height:48}}
+      onMouseEnter={e=>e.currentTarget.style.background=C.surface2} onMouseLeave={e=>e.currentTarget.style.background="transparent"}>
+      {columns.map(c=><td key={c.key} className={pad} style={{borderBottom:`1px solid ${C.line}`,fontSize:T.body,color:C.ink,verticalAlign:"middle"}}>
         {c.render?c.render(r):r[c.key]}</td>)}
     </tr>)}</tbody>
   </table></div>;
 }
 function ChartTip({active,payload,label,unit="",name}){
   if(!active||!payload?.length) return null;
-  return <div className="px-3 py-2 rounded-lg" style={{background:C.tip,boxShadow:E.e3,minWidth:110}}>
+  return <div className="px-3 py-2 rounded" style={{background:C.tip,boxShadow:E.e3,minWidth:110}}>
     <div style={{fontSize:11,color:"rgba(255,255,255,.6)",fontFamily:mono}}>{label}</div>
     <div className="mt-0.5 flex items-baseline gap-1">
       <span style={{fontSize:17,fontWeight:700,color:"#fff",fontFamily:mono}}>{payload[0].value}</span>
@@ -308,7 +315,7 @@ function ChartTip({active,payload,label,unit="",name}){
   </div>;
 }
 function BrandMark({size=36}){
-  return <div className="flex items-center justify-center shrink-0" style={{width:size,height:size,borderRadius:size*0.3,background:`linear-gradient(180deg, ${C.railTop}, ${C.rail})`}}><Radiation size={Math.round(size*0.56)} color="#fff" strokeWidth={2}/></div>;
+  return <div className="flex items-center justify-center shrink-0" style={{width:size,height:size,borderRadius:4,background:C.rail}}><Radiation size={Math.round(size*0.56)} color="#fff" strokeWidth={2}/></div>;
 }
 function Logo({size=36,light=false}){
   return <div className="rounded-xl flex items-center justify-center shrink-0"
@@ -333,17 +340,16 @@ function SessionCapsule({session,equipment,onEnd}){
   useEffect(()=>{ if(!session) return; setEl(0);
     const t=setInterval(()=>setEl(e=>e+1),1000); return ()=>clearInterval(t); },[session?.equipId]);
   if(!session) return <Tip label="Tap an available asset to begin">
-    <div className="hidden lg:flex items-center gap-2 px-2.5 py-1.5 rounded-lg" style={{background:C.canvas,border:`1px dashed ${C.lineStrong}`}}>
-      <Nfc size={14} style={{color:C.faint}}/><span style={{fontSize:12,color:C.muted,fontWeight:500}}>No active session</span></div></Tip>;
+    <div className="hidden lg:flex items-center gap-2 px-2.5 rounded" style={{minHeight:32,border:`1px solid ${C.line}`,background:C.surface2}}>
+      <Nfc size={14} style={{color:C.muted}}/><span style={{fontSize:12.5,color:C.muted,fontWeight:500}}>No active session</span></div></Tip>;
   const eq=equipment.find(e=>e.id===session.equipId);
   const mm=String(Math.floor(el/60)).padStart(2,"0"),ss=String(el%60).padStart(2,"0");
-  return <div className="flex items-center gap-2.5 pl-3 pr-1.5 py-1.5 rounded-lg"
-    style={{background:`linear-gradient(135deg, ${C.blue}, ${C.blueDeep})`,boxShadow:`0 2px 10px ${C.blue}40`,animation:`fadeRise .4s ${EASE}`}}>
-    <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full rounded-full bg-white opacity-70" style={{animation:"ping 1.6s cubic-bezier(0,0,.2,1) infinite"}}/>
-      <span className="relative inline-flex rounded-full h-2 w-2 bg-white"/></span>
+  return <div className="flex items-center gap-2.5 pl-3 pr-1.5 py-1 rounded"
+    style={{background:C.rail,border:`1px solid ${C.rail}`}}>
+    <span aria-hidden="true" style={{width:8,height:8,borderRadius:2,background:"#7FD1A6"}}/>
     <div className="leading-tight hidden sm:block"><div style={{fontSize:12,fontWeight:700,color:"#fff"}}>{eq?.name}</div>
       <div style={{fontSize:11,fontFamily:mono,color:"rgba(255,255,255,.75)"}}>{mm}:{ss} · {eq?.dept}</div></div>
-    <button onClick={onEnd} className="px-2.5 py-1 rounded-md font-semibold" style={{background:"rgba(255,255,255,.18)",color:"#fff",fontSize:12}}>End</button>
+    <button onClick={onEnd} className="px-2.5 rounded font-medium" style={{minHeight:28,background:"rgba(255,255,255,.14)",color:"#fff",fontSize:12.5}}>End</button>
   </div>;
 }
 
@@ -369,12 +375,12 @@ function CommandPalette({open,onClose,equipment,tickets,onGo,onOpenEquip,nav}){
   },[open,items,idx,onClose]);
   if(!open) return null; let lastType=null;
   return <div className="fixed inset-0 z-50 flex items-start justify-center pt-24 px-4"
-    style={{background:"rgba(13,31,51,.5)",backdropFilter:"blur(3px)",animation:`fadeIn .18s ${EASE}`}} onClick={onClose}>
-    <div className="w-full max-w-lg rounded-2xl overflow-hidden" style={{background:C.paper,boxShadow:E.e4,animation:`modalIn .28s ${EASE}`}} onClick={e=>e.stopPropagation()}>
+    style={{background:"rgba(16,32,48,.55)",animation:`fadeIn .15s ease`}} onClick={onClose}>
+    <div role="dialog" aria-modal="true" aria-label="Search" className="w-full max-w-lg overflow-hidden" style={{background:C.paper,borderRadius:6,boxShadow:E.e4}} onClick={e=>e.stopPropagation()}>
       <div className="flex items-center gap-3 px-4 py-3.5" style={{borderBottom:`1px solid ${C.line}`}}>
         <Search size={17} style={{color:C.faint}}/>
         <input ref={inputRef} value={q} onChange={e=>{setQ(e.target.value);setIdx(0);}} placeholder="Search equipment, tickets and pages"
-          style={{flex:1,border:"none",outline:"none",fontSize:14.5,fontFamily:sans,color:C.ink,background:"transparent"}}/>
+          style={{flex:1,border:"none",outline:"none",fontSize:16,fontFamily:sans,color:C.ink,background:"transparent",boxShadow:"none"}}/>
         <kbd style={{fontFamily:mono,fontSize:10.5,color:C.faint,background:C.sunken,padding:"3px 6px",borderRadius:5,border:`1px solid ${C.line}`}}>ESC</kbd>
       </div>
       <div className="py-2 overflow-y-auto" style={{maxHeight:330}}>
@@ -383,7 +389,7 @@ function CommandPalette({open,onClose,equipment,tickets,onGo,onOpenEquip,nav}){
           <p className="mt-1" style={{fontSize:12.5,color:C.muted}}>Try an asset tag such as PX-03, or a ticket number.</p></div>}
         {items.map((it,i)=>{ const showHead=it.type!==lastType; lastType=it.type; const on=i===idx;
           return <React.Fragment key={i}>
-            {showHead&&<div className="px-4 pt-2.5 pb-1" style={{fontSize:10.5,fontWeight:700,color:C.faint,letterSpacing:".08em",textTransform:"uppercase"}}>{it.type}</div>}
+            {showHead&&<div className="px-4 pt-2.5 pb-1" style={{fontSize:12,fontWeight:600,color:C.muted}}>{it.type}</div>}
             <button onMouseEnter={()=>setIdx(i)} onClick={()=>{it.act();onClose();}} className="w-full flex items-center gap-3 px-4 py-2.5 text-left"
               style={{background:on?C.blue50:"transparent",transition:`background .12s ${EASE}`}}>
               <it.icon size={16} style={{color:on?C.blue:C.faint}}/>
@@ -411,44 +417,50 @@ const NAV=[
 ];
 function Sidebar({page,setPage,user,open,setOpen,counts,collapsed,setCollapsed}){
   const items=NAV.filter(n=>n.key==="users"?canManageUsers(user):atLeast(user,n.min)); const groups=[...new Set(items.map(i=>i.group))];
-  const W=collapsed?68:248;
+  const W=collapsed?64:240;
+  // Mobile drawer: lock background scroll and close with Escape while open.
+  useEffect(()=>{ if(!open) return; const prev=document.body.style.overflow; document.body.style.overflow="hidden";
+    const k=e=>e.key==="Escape"&&setOpen(false); window.addEventListener("keydown",k);
+    return ()=>{ document.body.style.overflow=prev; window.removeEventListener("keydown",k); }; },[open,setOpen]);
   return <>
-    {open&&<div className="fixed inset-0 z-30 lg:hidden" style={{background:"rgba(13,31,51,.5)",animation:`fadeIn .2s ${EASE}`}} onClick={()=>setOpen(false)}/>}
-    <aside className={`fixed lg:static inset-y-0 left-0 z-40 flex flex-col ${open?"translate-x-0":"-translate-x-full lg:translate-x-0"}`}
-      style={{width:W,background:`linear-gradient(180deg, ${C.railTop}, ${C.rail})`,transition:`all .3s ${EASE}`}}>
-      <div className="flex items-center gap-2.5 px-4 shrink-0" style={{height:61,borderBottom:"1px solid rgba(255,255,255,.08)"}}>
-        <div className="flex items-center justify-center shrink-0 rounded-xl" style={{width:36,height:36,background:"rgba(255,255,255,.1)",border:"1px solid rgba(255,255,255,.14)"}}><Radiation size={20} color="#fff" strokeWidth={2}/></div>
-        {!collapsed&&<div className="leading-tight min-w-0" style={{animation:`fadeIn .3s ${EASE}`}}>
-          <div style={{fontSize:18,fontWeight:700,color:"#fff",letterSpacing:"normal"}}>DRIS</div>
-          <div className="truncate" style={{fontSize:11,color:"#BFDBFE",marginTop:2}}>Radiology Management System</div></div>}
+    {open&&<div className="fixed inset-0 z-30 lg:hidden" aria-hidden="true" style={{background:"rgba(16,32,48,.55)",animation:`fadeIn .15s ease`}} onClick={()=>setOpen(false)}/>}
+    <aside aria-label="Main navigation" className={`dris-rail fixed lg:static inset-y-0 left-0 z-40 flex flex-col ${open?"translate-x-0":"-translate-x-full lg:translate-x-0"}`}
+      style={{"--rail-w":`${W}px`,background:C.rail,borderRight:`1px solid ${C.railLine}`,transition:"transform .22s ease, width .2s ease"}}>
+      <div className="flex items-center gap-2.5 px-4 shrink-0" style={{height:56,borderBottom:`1px solid ${C.railLine}`,paddingTop:"env(safe-area-inset-top)"}}>
+        <div className="flex items-center justify-center shrink-0 rounded" style={{width:32,height:32,background:"rgba(255,255,255,.1)",border:"1px solid rgba(255,255,255,.16)"}}><Radiation size={18} color="#fff" strokeWidth={2}/></div>
+        {!collapsed&&<div className="leading-tight min-w-0 flex-1">
+          <div style={{fontSize:16,fontWeight:600,color:"#fff",letterSpacing:".04em"}}>DRIS</div>
+          <div className="truncate" style={{fontSize:12,color:"rgba(255,255,255,.66)",marginTop:1}}>Radiology Management System</div></div>}
+        <button type="button" onClick={()=>setOpen(false)} aria-label="Close menu" className="dris-icon-btn lg:hidden rounded -mr-2" style={{color:"rgba(255,255,255,.8)"}}><X size={20}/></button>
       </div>
-      <nav className="flex-1 px-2.5 py-3 overflow-y-auto">
-        {groups.map(g=><div key={g} className="mb-3">
-          {!collapsed&&<div className="px-2.5 pb-1.5" style={{fontSize:9.5,fontWeight:700,color:"rgba(255,255,255,.38)",letterSpacing:".12em",textTransform:"uppercase"}}>{g}</div>}
+      <nav className="flex-1 px-2 py-3 overflow-y-auto">
+        {groups.map(g=><div key={g} className="mb-2" role="group" aria-label={g}>
+          {!collapsed?<div className="px-3 pt-2 pb-1" style={{fontSize:12,fontWeight:500,color:"rgba(255,255,255,.5)"}}>{g}</div>:<div className="mx-3 my-2" style={{height:1,background:C.railLine}}/>}
           {items.filter(i=>i.group===g).map(n=>{ const active=page===n.key; const locked=LOCKED_PAGES.includes(n.key)&&!canUseAssets(user); const badge=locked?0:counts[n.key];
             const btn=<button key={n.key} onClick={()=>{if(locked)return;setPage(n.key);setOpen(false);}} disabled={locked} aria-disabled={locked} title={locked?"Locked":undefined}
-              className="w-full flex items-center gap-2.5 px-2.5 rounded-lg mb-0.5 relative"
-              style={{height:38,background:active?"rgba(255,255,255,.14)":"transparent",color:active?"#fff":"rgba(255,255,255,.68)",opacity:locked?.45:1,cursor:locked?"not-allowed":"pointer",
-                transition:`all .2s ${EASE}`,justifyContent:collapsed?"center":"flex-start"}}
-              onMouseEnter={e=>{if(!active&&!locked)e.currentTarget.style.background="rgba(255,255,255,.07)";}}
+              aria-current={active?"page":undefined}
+              className="dris-nav-item w-full flex items-center gap-3 px-3 rounded-sm relative"
+              style={{minHeight:40,background:active?"rgba(255,255,255,.1)":"transparent",color:active?"#fff":"rgba(255,255,255,.78)",opacity:locked?.5:1,cursor:locked?"not-allowed":"pointer",
+                transition:"background .12s",justifyContent:collapsed?"center":"flex-start"}}
+              onMouseEnter={e=>{if(!active&&!locked)e.currentTarget.style.background="rgba(255,255,255,.05)";}}
               onMouseLeave={e=>{if(!active)e.currentTarget.style.background="transparent";}}>
-              {active&&<span className="absolute left-0 rounded-r-full" style={{width:3,height:18,background:"#5FA8F5"}}/>}
-              <n.icon size={17} strokeWidth={active?2.4:2}/>
-              {!collapsed&&<><span className="flex-1 text-left truncate" style={{fontSize:13.5,fontWeight:active?600:500}}>{n.label}</span>
-                {locked&&<Lock size={13} aria-label="Locked"/>}{badge>0&&<span className="px-1.5 rounded" style={{fontFamily:mono,fontSize:10.5,fontWeight:600,background:active?"rgba(255,255,255,.22)":"rgba(255,255,255,.12)",color:"#fff",padding:"1px 5px"}}>{badge}</span>}</>}
-              {collapsed&&locked&&<Lock size={10} className="absolute top-1 right-1"/>}{collapsed&&badge>0&&<span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full" style={{background:"#5FA8F5"}}/>}
+              {active&&<span aria-hidden="true" className="absolute left-0 top-0 bottom-0" style={{width:3,background:"#8EC2EA"}}/>}
+              <n.icon size={18} strokeWidth={active?2.1:1.8}/>
+              {!collapsed&&<><span className="flex-1 text-left truncate" style={{fontSize:14,fontWeight:active?500:400}}>{n.label}</span>
+                {locked&&<Lock size={14} aria-label="Locked"/>}{badge>0&&<span className="tabular" aria-label={`${badge} pending`} style={{fontSize:12,fontWeight:500,color:"#fff",border:"1px solid rgba(255,255,255,.3)",borderRadius:3,padding:"0 6px",lineHeight:"18px"}}>{badge}</span>}</>}
+              {collapsed&&locked&&<Lock size={10} className="absolute top-1 right-1"/>}{collapsed&&badge>0&&<span className="absolute top-1.5 right-2 w-1.5 h-1.5" style={{background:"#8EC2EA",borderRadius:1}}/>}
             </button>;
             return collapsed?<Tip key={n.key} label={n.label} side="right">{btn}</Tip>:btn; })}
         </div>)}
       </nav>
-      <div className="px-2.5 py-3 shrink-0" style={{borderTop:"1px solid rgba(255,255,255,.08)"}}>
-        {!collapsed&&<div className="px-2 pb-2.5">
-          <div className="flex items-center gap-2.5 mb-1.5"><img src="/mngha.png" alt="MNGHA" className="shrink-0 rounded-full" style={{width:34,height:34,objectFit:"contain",background:"#fff",padding:2}}/>
-            <span style={{fontSize:11,color:"rgba(255,255,255,.55)",lineHeight:1.4}}>King Abdulaziz Medical City<br/>Riyadh · MNGHA</span></div>
-          <div style={{fontFamily:mono,fontSize:10,color:"rgba(255,255,255,.32)"}}>radvision.online · v1.0</div>
-          <div className="mt-2 leading-tight" style={{fontSize:10.5,color:"rgba(255,255,255,.45)"}}>Designed &amp; Developed by<div style={{fontSize:11.5,fontWeight:600,color:"rgba(255,255,255,.8)",marginTop:1}}>Omar Almutairi</div></div></div>}
-        <button onClick={()=>setCollapsed(!collapsed)} className="hidden lg:flex w-full items-center justify-center gap-2 rounded-lg"
-          style={{height:32,background:"rgba(255,255,255,.07)",color:"rgba(255,255,255,.7)",fontSize:12,fontWeight:600}}>
+      <div className="px-2 pt-3 shrink-0" style={{borderTop:`1px solid ${C.railLine}`,paddingBottom:"calc(12px + env(safe-area-inset-bottom))"}}>
+        {!collapsed&&<div className="px-2 pb-3">
+          <div className="flex items-center gap-2.5 mb-2"><img src="/mngha.png" alt="MNGHA" className="shrink-0 rounded-full" style={{width:32,height:32,objectFit:"contain",background:"#fff",padding:2}}/>
+            <span style={{fontSize:12,color:"rgba(255,255,255,.7)",lineHeight:1.4}}>King Abdulaziz Medical City<br/>Riyadh · MNGHA</span></div>
+          <div style={{fontSize:11.5,color:"rgba(255,255,255,.5)"}}>radvision.online · v1.0</div>
+          <div className="mt-2 leading-tight" style={{fontSize:11.5,color:"rgba(255,255,255,.55)"}}>Designed &amp; Developed by<div style={{fontSize:12.5,fontWeight:500,color:"rgba(255,255,255,.85)",marginTop:2}}>Omar Almutairi</div></div></div>}
+        <button onClick={()=>setCollapsed(!collapsed)} aria-label={collapsed?"Expand sidebar":"Collapse sidebar"} className="hidden lg:flex w-full items-center justify-center gap-2 rounded-sm"
+          style={{height:34,border:`1px solid ${C.railLine}`,color:"rgba(255,255,255,.75)",fontSize:12.5,fontWeight:500}}>
           {collapsed?<ChevronRight size={15}/>:<><ChevronLeft size={15}/> Collapse</>}</button>
       </div>
     </aside>
@@ -456,41 +468,42 @@ function Sidebar({page,setPage,user,open,setOpen,counts,collapsed,setCollapsed})
 }
 function Topbar({user,setUser,session,equipment,tickets,setPage,onEndSession,onMenu,page,onSearch,onLogout}){
   const [menu,setMenu]=useState(false); const [pwOpen,setPwOpen]=useState(false); const [pwDone,setPwDone]=useState(false); const nav=NAV.find(n=>n.key===page);
-  return <header className="sticky top-0 z-20 flex items-center gap-2 px-3 lg:px-5 shrink-0"
-    style={{height:61,background:DARK_MODE?"rgba(11,23,38,.86)":"rgba(255,255,255,.86)",backdropFilter:"blur(12px)",borderBottom:`1px solid ${C.line}`}}>
-    <button className="lg:hidden p-2 rounded-lg" onClick={onMenu} style={{color:C.ink}}><Menu size={19}/></button>
-    <div className="hidden md:block min-w-0"><div style={{fontSize:11,color:C.faint}}>{nav?.group}</div>
-      <div style={{fontSize:14.5,fontWeight:700,color:C.ink,letterSpacing:"-.01em"}}>{nav?.label}</div></div>
-    <button onClick={onSearch} className="flex-1 max-w-sm mx-auto hidden md:flex items-center gap-2.5 px-3 rounded-lg"
-      style={{height:36,background:C.canvas,border:`1px solid ${C.line}`,transition:`all .2s ${EASE}`}}
-      onMouseEnter={e=>{e.currentTarget.style.borderColor=C.lineStrong;e.currentTarget.style.background=C.paper;}}
-      onMouseLeave={e=>{e.currentTarget.style.borderColor=C.line;e.currentTarget.style.background=C.canvas;}}>
-      <Search size={15} style={{color:C.faint}}/><span className="flex-1 text-left" style={{fontSize:13,color:C.faint}}>Search…</span>
+  return <header className="sticky top-0 z-20 flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 lg:px-5 shrink-0"
+    style={{minHeight:56,background:C.paper,borderBottom:`1px solid ${C.line}`,paddingTop:"env(safe-area-inset-top)"}}>
+    <button className="dris-icon-btn lg:hidden rounded" onClick={onMenu} aria-label="Open menu" style={{color:C.ink}}><Menu size={20}/></button>
+    <div className="min-w-0 lg:pr-4" style={{borderRight:"none"}}><div className="hidden md:block" style={{fontSize:12,color:C.muted}}>{nav?.group}</div>
+      <div className="truncate" style={{fontSize:15,fontWeight:600,color:C.ink}}>{nav?.label}</div></div>
+    <button onClick={onSearch} className="flex-1 max-w-md mx-auto hidden md:flex items-center gap-2.5 px-3 rounded"
+      style={{height:36,background:C.surface2,border:`1px solid ${C.line}`,transition:"border-color .15s"}}
+      onMouseEnter={e=>{e.currentTarget.style.borderColor=C.lineStrong;}}
+      onMouseLeave={e=>{e.currentTarget.style.borderColor=C.line;}}>
+      <Search size={15} style={{color:C.muted}}/><span className="flex-1 text-left" style={{fontSize:13.5,color:C.muted}}>Search…</span>
     </button>
     <div className="flex-1 md:hidden"/>
+    <button onClick={onSearch} aria-label="Search" className="dris-icon-btn md:hidden rounded" style={{color:C.muted}}><Search size={19}/></button>
     <SessionCapsule session={session} equipment={equipment} onEnd={onEndSession}/>
-    <button type="button" onClick={toggleTheme} aria-label={DARK_MODE?"Switch to light mode":"Switch to dark mode"} title={DARK_MODE?"Light mode":"Dark mode"} className="p-2 rounded-lg" style={{color:C.muted}}>{DARK_MODE?<Sun size={18}/>:<Moon size={18}/>}</button>
+    <button type="button" onClick={toggleTheme} aria-label={DARK_MODE?"Switch to light mode":"Switch to dark mode"} title={DARK_MODE?"Light mode":"Dark mode"} className="dris-icon-btn rounded" style={{color:C.muted}}>{DARK_MODE?<Sun size={18}/>:<Moon size={18}/>}</button>
     <Notifications user={user} equipment={equipment} tickets={tickets} onGo={setPage} colors={C}/>
-    <img src="/mngha.png" alt="MNGHA" className="hidden sm:block rounded-full shrink-0" style={{width:34,height:34,objectFit:"contain",background:"#fff",padding:2,border:`1px solid ${C.line}`}}/>
+    <img src="/mngha.png" alt="MNGHA" className="hidden sm:block rounded-full shrink-0 mx-1" style={{width:32,height:32,objectFit:"contain",background:"#fff",padding:2,border:`1px solid ${C.line}`}}/>
     <div className="relative">
-      <button onClick={()=>setMenu(!menu)} className="flex items-center gap-2 pl-1 pr-1.5 py-1 rounded-lg"
+      <button onClick={()=>setMenu(!menu)} aria-haspopup="menu" aria-expanded={menu} aria-label="Account menu" className="flex items-center gap-2 pl-1 pr-1.5 rounded" style={{minHeight:40}}
         onMouseEnter={e=>e.currentTarget.style.background=C.sunken} onMouseLeave={e=>e.currentTarget.style.background="transparent"}>
         <Avatar name={user.name} size={30}/>
-        <div className="hidden sm:block text-left leading-tight"><div style={{fontSize:12.5,fontWeight:600,color:C.ink}}>{user.name.split(" ")[0]}</div>
-          <div style={{fontSize:11,color:C.muted}}>{user.role}</div></div><ChevronDown size={13} style={{color:C.faint}}/>
+        <div className="hidden sm:block text-left leading-tight"><div style={{fontSize:13.5,fontWeight:500,color:C.ink}}>{user.name.split(" ")[0]}</div>
+          <div style={{fontSize:12,color:C.muted}}>{user.role}</div></div><ChevronDown size={14} style={{color:C.muted}}/>
       </button>
       {menu&&<><div className="fixed inset-0 z-30" onClick={()=>setMenu(false)}/>
-        <div className="absolute right-0 mt-2 w-64 rounded-xl overflow-hidden z-40" style={{background:C.paper,border:`1px solid ${C.line}`,boxShadow:E.e3,animation:`popIn .22s ${EASE}`}}>
-          <div className="flex items-center gap-3 px-4 py-3.5" style={{borderBottom:`1px solid ${C.line}`,background:C.canvas}}>
+        <div role="menu" className="absolute right-0 mt-1 w-64 rounded overflow-hidden z-40" style={{background:C.paper,border:`1px solid ${C.lineStrong}`,boxShadow:E.e3,animation:`fadeIn .12s ease`}}>
+          <div className="flex items-center gap-3 px-4 py-3" style={{borderBottom:`1px solid ${C.line}`,background:C.surface2}}>
             <Avatar name={user.name} size={38}/><div className="min-w-0">
               <div style={{fontSize:13.5,fontWeight:700,color:C.ink}}>{user.name}</div>
               <div style={{fontSize:12,color:C.muted}}>{user.department}</div>
               {user.badge&&<div style={{fontSize:11,fontFamily:mono,color:C.faint,marginTop:1}}>Badge {user.badge}</div>}</div></div>
-          <button onClick={()=>{setMenu(false);setPwDone(false);setPwOpen(true);}} className="w-full flex items-center gap-2.5 px-4 py-3" style={{color:C.ink,fontSize:13,fontWeight:600,borderBottom:`1px solid ${C.line}`}}>
+          <button onClick={()=>{setMenu(false);setPwDone(false);setPwOpen(true);}} role="menuitem" className="w-full flex items-center gap-2.5 px-4" style={{minHeight:44,color:C.ink,fontSize:14,fontWeight:400,borderBottom:`1px solid ${C.line}`}}>
             <SettingsIcon size={15}/> Change password</button>
-          <button onClick={()=>{setMenu(false);setPage("settings");}} className="w-full flex items-center gap-2.5 px-4 py-3" style={{color:C.ink,fontSize:13,fontWeight:600,borderBottom:`1px solid ${C.line}`}}>
+          <button onClick={()=>{setMenu(false);setPage("settings");}} role="menuitem" className="w-full flex items-center gap-2.5 px-4" style={{minHeight:44,color:C.ink,fontSize:14,fontWeight:400,borderBottom:`1px solid ${C.line}`}}>
             <Fingerprint size={15}/> Display, Face ID & alerts</button>
-          <button onClick={onLogout} className="w-full flex items-center gap-2.5 px-4 py-3" style={{color:C.red,fontSize:13,fontWeight:600}}>
+          <button onClick={onLogout} role="menuitem" className="w-full flex items-center gap-2.5 px-4" style={{minHeight:44,color:C.red,fontSize:14,fontWeight:500}}>
             <LogOut size={15}/> Sign out</button>
         </div></>}
       {pwOpen&&<ChangePassword onClose={()=>setPwOpen(false)} onDone={()=>{setPwOpen(false);setPwDone(true);}}/>}
@@ -590,57 +603,56 @@ function LoginPage({onSignIn,onPasskey}){
 
 
 /* ═══ STAT CARD ═══ */
+/* Metric strip: one shared surface divided into cells (replaces separate floating KPI cards). */
+function Metrics({children,className="",cols="grid-cols-2 lg:grid-cols-4"}){
+  return <div className={`dris-metrics grid ${cols} ${className}`} style={{background:C.line,border:`1px solid ${C.line}`,gap:1,borderRadius:4,overflow:"hidden"}}>{children}</div>;
+}
 function StatCard({label,value,suffix="",tone=C.ink,spark,trend,sub,delay=0,loading}){
-  const n=useCountUp(loading?0:value);
-  if(loading) return <Card className="p-4"><Skeleton w="52%" h={10}/><Skeleton w="38%" h={26} className="mt-3"/><Skeleton w="70%" h={9} className="mt-3"/></Card>;
-  const up=trend>0;
-  return <Card hover className="p-4" style={{animation:`fadeRise .5s ${EASE} both`,animationDelay:`${delay}ms`}}>
-    <div style={{fontSize:10.5,fontWeight:700,color:C.muted,letterSpacing:".07em",textTransform:"uppercase"}}>{label}</div>
-    <div className="flex items-end justify-between mt-2.5 gap-2">
-      <div className="flex items-baseline gap-0.5">
-        <span style={{fontFamily:mono,fontSize:27,fontWeight:700,color:tone,letterSpacing:"-.03em",lineHeight:1}}>{Math.round(n)}</span>
-        {suffix&&<span style={{fontFamily:mono,fontSize:15,fontWeight:600,color:tone,opacity:.65}}>{suffix}</span>}</div>
+  // tone marks meaning with a small square next to the label; the number itself stays neutral.
+  if(loading) return <div className="px-4 py-3.5" style={{background:C.paper}}><Skeleton w="52%" h={11}/><Skeleton w="38%" h={24} className="mt-2.5"/><Skeleton w="70%" h={10} className="mt-2.5"/></div>;
+  const up=trend>0; const marked=tone&&tone!==C.ink;
+  return <div className="px-4 py-3.5 min-w-0" style={{background:C.paper}}>
+    <div className="flex items-center gap-1.5 truncate" style={{fontSize:T.small,fontWeight:500,color:C.ink2}}>
+      {marked&&<span aria-hidden="true" style={{width:8,height:8,borderRadius:2,background:tone,flex:"none"}}/>}{label}</div>
+    <div className="flex items-end justify-between mt-1.5 gap-2">
+      <div className="flex items-baseline gap-0.5 tabular">
+        <span style={{fontSize:26,fontWeight:600,color:C.ink,lineHeight:1.1}}>{Math.round(value||0)}</span>
+        {suffix&&<span style={{fontSize:15,fontWeight:500,color:C.muted}}>{suffix}</span>}</div>
       {spark&&<Sparkline data={spark} color={tone}/>}</div>
-    <div className="flex items-center gap-1.5 mt-2.5">
-      {trend!==undefined&&trend!==0&&<span className="inline-flex items-center gap-0.5 px-1 py-0.5 rounded"
-        style={{background:up?C.green50:C.red50,color:up?C.green:C.red,fontSize:10.5,fontWeight:700}}>
-        {up?<ArrowUpRight size={10}/>:<ArrowDownRight size={10}/>}{Math.abs(trend)}%</span>}
-      {sub&&<span style={{fontSize:11.5,color:C.faint}}>{sub}</span>}</div>
-  </Card>;
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1.5" style={{fontSize:12.5}}>
+      {sub&&<span style={{color:C.muted}}>{sub}</span>}
+      {trend!==undefined&&trend!==0&&<span className="inline-flex items-center gap-0.5 tabular" style={{color:up?C.green:C.red,fontWeight:500}}>
+        {up?<ArrowUpRight size={12}/>:<ArrowDownRight size={12}/>}{Math.abs(trend)}%</span>}</div>
+  </div>;
 }
 
 /* ═══ EQUIPMENT CARD ═══ */
 function EquipmentCard({eq,onOpen,onStart,canStart,delay=0}){
   const s=STATUS[eq.status]; const ppmDays=eq.nextPPM?daysUntil(eq.nextPPM):999; const ok=eq.lastInspection===todayStr();
   const lowBat=eq.battery!==null&&eq.battery<25;
-  return <Card hover className="overflow-hidden" style={{animation:`fadeRise .5s ${EASE} both`,animationDelay:`${delay}ms`}}>
-    <div style={{height:3,background:s.dot}}/>
+  return <Card hover className="overflow-hidden" style={{borderLeft:`3px solid ${s.dot}`}}>
     <div className="p-4">
-      <div className="flex items-start justify-between gap-2 mb-3.5">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style={{background:s.bg,border:`1px solid ${s.dot}22`}}>
-            {eq.kind==="Portable"?<PortableXray size={18} style={{color:s.fg}}/>:<XrayRoom size={18} style={{color:s.fg}}/>}</div>
-          <div className="min-w-0"><div className="truncate" style={{fontSize:14,fontWeight:700,color:C.ink,letterSpacing:"-.01em"}}>{eq.name}</div>
-            <div className="flex items-center gap-1.5 mt-1"><Tag>{eq.tag}</Tag><span className="truncate" style={{fontSize:11,color:C.faint}}>{eq.model}</span></div></div></div>
+      <div className="flex items-start justify-between gap-2 mb-3">
+        <div className="flex items-start gap-2.5 min-w-0">
+          {eq.kind==="Portable"?<PortableXray size={20} className="shrink-0 mt-0.5" style={{color:C.muted}}/>:<XrayRoom size={20} className="shrink-0 mt-0.5" style={{color:C.muted}}/>}
+          <div className="min-w-0"><div className="truncate" style={{fontSize:15,fontWeight:600,color:C.ink}}>{eq.name}</div>
+            <div className="flex items-center gap-1.5 mt-1"><Tag>{eq.tag}</Tag><span className="truncate" style={{fontSize:12.5,color:C.muted}}>{eq.model}</span></div></div></div>
         <StatusBadge status={eq.status}/></div>
-      <div className="space-y-2 mb-3.5">
-        {[[MapPin,"Location",eq.dept,C.ink2],[UsersIcon,"Operator",eq.user||"Unassigned",eq.user?C.ink2:C.faint]].map(([Icon,k,v,col])=>
-          <div key={k} className="flex items-center gap-2" style={{fontSize:12.5}}><Icon size={13} style={{color:C.faint}} className="shrink-0"/>
-            <span style={{color:C.faint,width:62}}>{k}</span><span className="truncate flex-1" style={{color:col,fontWeight:500}}>{v}</span></div>)}
-        <div className="flex items-center gap-2" style={{fontSize:12.5}}><ClipboardCheck size={13} style={{color:C.faint}} className="shrink-0"/>
-          <span style={{color:C.faint,width:62}}>Checked</span>
-          <span className="flex items-center gap-1 flex-1" style={{color:ok?C.green:C.amber,fontWeight:600}}>
-            {ok?<CheckCircle2 size={12}/>:<AlertTriangle size={12}/>}{ok?"Today":fmtShort(eq.lastInspection)}</span></div>
-        <div className="flex items-center gap-2" style={{fontSize:12.5}}><Calendar size={13} style={{color:C.faint}} className="shrink-0"/>
-          <span style={{color:C.faint,width:62}}>Next PPM</span>
-          <span className="flex-1" style={{color:ppmDays<=7?C.amber:C.ink2,fontWeight:500}}>{fmtShort(eq.nextPPM)}{ppmDays<=14&&ppmDays>=0&&<span style={{fontFamily:mono,fontSize:11,opacity:.75}}> · {ppmDays}d</span>}</span></div>
-      </div>
+      <dl className="grid mb-3" style={{gridTemplateColumns:"auto 1fr",columnGap:14,rowGap:6,fontSize:13.5}}>
+        {[["Location",eq.dept,C.ink],["Operator",eq.user||"Unassigned",eq.user?C.ink:C.muted]].map(([k,v,col])=>
+          <React.Fragment key={k}><dt style={{color:C.muted}}>{k}</dt><dd className="truncate" style={{color:col}}>{v}</dd></React.Fragment>)}
+        <dt style={{color:C.muted}}>Checked</dt>
+        <dd className="flex items-center gap-1.5" style={{color:ok?C.green:C.amber,fontWeight:500}}>
+            {ok?<CheckCircle2 size={14}/>:<AlertTriangle size={14}/>}{ok?"Today":fmtShort(eq.lastInspection)}</dd>
+        <dt style={{color:C.muted}}>Next PPM</dt>
+        <dd className="tabular" style={{color:ppmDays<=7?C.amber:C.ink}}>{fmtShort(eq.nextPPM)}{ppmDays<=14&&ppmDays>=0&&<span style={{color:C.muted}}> · {ppmDays}d</span>}</dd>
+      </dl>
       {eq.battery!==null&&<div className="mb-3.5">
         <div className="flex items-center justify-between mb-1.5">
-          <span className="flex items-center gap-1.5" style={{fontSize:11.5,color:C.faint}}><Battery size={12}/> Detector charge</span>
-          <span style={{fontFamily:mono,fontSize:11.5,fontWeight:700,color:lowBat?C.red:C.ink2}}>{eq.battery}%</span></div>
+          <span className="flex items-center gap-1.5" style={{fontSize:13,color:C.muted}}><Battery size={14}/> Detector charge</span>
+          <span className="tabular" style={{fontSize:13,fontWeight:600,color:lowBat?C.red:C.ink}}>{eq.battery}%</span></div>
         <Progress value={eq.battery} tone={lowBat?C.red:eq.battery<50?C.amber:C.green} height={4}/></div>}
-      <div className="flex gap-2 pt-3.5" style={{borderTop:`1px solid ${C.line}`}}>
+      <div className="flex gap-2 pt-3" style={{borderTop:`1px solid ${C.line}`}}>
         <Button variant="secondary" size="sm" className="flex-1" onClick={()=>onOpen(eq)}>Details</Button>
         {!onStart?null:eq.status==="Available"?<Tip label={canStart?"Tap NFC to begin":"End your active session first"}>
           <Button size="sm" icon={Nfc} disabled={!canStart} onClick={()=>onStart(eq)}>Start</Button></Tip>
@@ -654,18 +666,16 @@ function ActivityFeed({items,loading}){
   const icons={inspection:ClipboardCheck,session:Nfc,ticket:Wrench,qc:ShieldCheck,biomed:Activity};
   const colors={inspection:C.green,session:C.blue,ticket:C.amber,qc:C.blue,biomed:C.muted};
   const bgs={inspection:C.green50,session:C.blue50,ticket:C.amber50,qc:C.blue50,biomed:C.grey50};
-  return <Card className="p-5"><SubHead title="Activity" desc="Live department feed"/>
+  return <Card className="p-4"><SubHead title="Activity" desc="Live department feed"/>
     {loading?<div className="space-y-4">{[0,1,2,3].map(i=><div key={i} className="flex gap-3">
       <Skeleton w={28} h={28} r={14}/><div className="flex-1"><Skeleton w="88%" h={11}/><Skeleton w="30%" h={9} className="mt-1.5"/></div></div>)}</div>
     :items.length===0?<Empty icon={Activity} title="No activity yet" body="Actions across the department will appear here."/>
     :<div>{items.slice(0,6).map((a,i)=>{ const Icon=icons[a.type]||Activity; const last=i===Math.min(items.length,6)-1;
-      return <div key={a.id} className="flex gap-3" style={{animation:`fadeRise .45s ${EASE} both`,animationDelay:`${i*55}ms`}}>
-        <div className="flex flex-col items-center"><div className="w-7 h-7 rounded-full flex items-center justify-center shrink-0" style={{background:bgs[a.type]||C.grey50}}>
-          <Icon size={13} style={{color:colors[a.type]||C.muted}} strokeWidth={2.2}/></div>
-          {!last&&<div className="w-px flex-1 my-1" style={{background:C.line}}/>}</div>
-        <div className={`min-w-0 ${last?"":"pb-4"}`}><p style={{fontSize:13,color:C.ink2,lineHeight:1.5}}>
+      return <div key={a.id} className="flex gap-3 py-2.5" style={{borderTop:i?`1px solid ${C.line}`:"none"}}>
+        <Icon size={16} className="shrink-0 mt-0.5" style={{color:colors[a.type]||C.muted}} strokeWidth={1.9} aria-hidden="true"/>
+        <div className="min-w-0"><p style={{fontSize:13.5,color:C.ink2,lineHeight:1.5}}>
           <span style={{fontWeight:600,color:C.ink}}>{a.who}</span> {a.what}</p>
-          <span style={{fontFamily:mono,fontSize:11,color:C.faint}}>{a.at}</span></div>
+          <span className="tabular" style={{fontSize:12.5,color:C.muted}}>{a.at}</span></div>
       </div>; })}</div>}
   </Card>;
 }
@@ -674,9 +684,35 @@ const COMPLIANCE=[{week:"W22",pct:88},{week:"W23",pct:91},{week:"W24",pct:87},{w
 const UTILISATION=[{name:"PX-02",hours:31},{name:"PX-03",hours:27},{name:"PX-05",hours:19},{name:"PX-06",hours:34},{name:"PX-08",hours:22},{name:"RM-01",hours:41},{name:"RM-02",hours:38},{name:"RM-05",hours:33}];
 const DOWNTIME=[{month:"Feb",hours:41},{month:"Mar",hours:28},{month:"Apr",hours:52},{month:"May",hours:34},{month:"Jun",hours:22},{month:"Jul",hours:47}];
 
+/* Equipment register: shared table columns (status and inspection kept separate). */
+const wideScreen=()=>typeof window!=="undefined"&&window.matchMedia("(min-width: 768px)").matches;
+function InspectionCell({date}){ const ok=date===todayStr();
+  return <span className="inline-flex items-center gap-1.5 whitespace-nowrap" style={{color:ok?C.green:C.amber,fontWeight:500,fontSize:13.5}}>
+    {ok?<CheckCircle2 size={14}/>:<AlertTriangle size={14}/>}{ok?"Today":fmtShort(date)}</span>; }
+/* Same actions and gating as EquipmentCard: Details always; Start only when onStart is given (canInspect), disabled while a session is active. */
+function RegisterActions({eq,onOpen,onStart,canStart}){
+  return <div className="flex items-center justify-end gap-2" onClick={e=>e.stopPropagation()}>
+    <Button variant="secondary" size="xs" onClick={()=>onOpen(eq)}>Details</Button>
+    {!onStart?null:eq.status==="Available"?<Tip label={canStart?"Tap NFC to begin":"End your active session first"}>
+      <Button size="xs" icon={Nfc} disabled={!canStart} onClick={()=>onStart(eq)}>Start</Button></Tip>
+      :<Button variant="quiet" size="xs" disabled>Unavailable</Button>}</div>;
+}
+const registerColumns=({withOperator=true,withPPM=true,actions=null}={})=>[
+  {key:"tag",label:"Asset ID",sortable:true,width:96,render:r=><Tag>{r.tag}</Tag>},
+  {key:"name",label:"Equipment",sortable:true,render:r=><div className="flex items-center gap-2.5 min-w-0">
+    {r.kind==="Portable"?<PortableXray size={17} className="shrink-0" style={{color:C.muted}}/>:<XrayRoom size={17} className="shrink-0" style={{color:C.muted}}/>}
+    <div className="min-w-0"><div style={{fontWeight:500}}>{r.name}</div><div style={{fontSize:12.5,color:C.muted}}>{r.model}</div></div></div>},
+  {key:"dept",label:"Location",sortable:true,render:r=><span style={{color:C.ink2}}>{r.dept}</span>},
+  ...(withOperator?[{key:"user",label:"Operator",sortable:true,render:r=>r.user?<span>{r.user}</span>:<span style={{color:C.muted}}>Unassigned</span>}]:[]),
+  {key:"status",label:"Status",sortable:true,render:r=><StatusBadge status={r.status}/>},
+  {key:"lastInspection",label:"Checked",sortable:true,render:r=><InspectionCell date={r.lastInspection}/>},
+  ...(withPPM?[{key:"nextPPM",label:"Next PPM",sortable:true,render:r=>{const d=r.nextPPM?daysUntil(r.nextPPM):999;return <span className="tabular whitespace-nowrap" style={{color:d<=7?C.amber:C.ink2}}>{fmtShort(r.nextPPM)}{d<=14&&d>=0&&<span style={{color:C.muted}}> · {d}d</span>}</span>;}}]:[]),
+  ...(actions?[{key:"act",label:<span className="sr-only">Actions</span>,render:r=><RegisterActions eq={r} {...actions}/>}]:[]),
+];
+
 /* ═══ DASHBOARD ═══ */
 function Dashboard({equipment,tickets,activity,user,session,onOpen,onStart,loading,setPage}){
-  const [view,setView]=useState("grid");
+  const [view,setView]=useState(()=>wideScreen()?"list":"grid");
   const s=useMemo(()=>{ const by=st=>equipment.filter(e=>e.status===st).length;
     return {total:equipment.length,available:by("Available"),inUse:by("In Use"),maintenance:by("Maintenance"),
       pending:equipment.filter(e=>e.lastInspection!==todayStr()).length,open:tickets.filter(t=>t.status!=="Closed").length,
@@ -700,50 +736,41 @@ function Dashboard({equipment,tickets,activity,user,session,onOpen,onStart,loadi
       desc={s.pending>0?`${s.pending} ${s.pending===1?"asset needs":"assets need"} a daily inspection before use.`:"Every asset has been inspected for this shift."}
       action={<div className="flex items-center gap-2"><Button variant="secondary" size="sm" icon={Download} disabled={loading} onClick={()=>window.print()}>Export</Button>
         {canInspect(user)&&<Button size="sm" icon={ClipboardCheck} onClick={()=>setPage("inspection")}>Start inspection</Button>}</div>}/>
-    <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-3 mb-6">
-      {cards.map((c,i)=><StatCard key={c.label} {...c} delay={i*45} loading={loading}/>)}</div>
-    <div className="mb-6"><LeaveCountdown user={user}/></div>
-    {!loading&&attention.length>0&&<Card className="p-4 mb-6" style={{background:`linear-gradient(90deg, ${C.amber50}, ${C.paper} 65%)`,borderColor:"#F0D6B0",animation:`fadeRise .5s ${EASE} .1s both`}}>
-      <div className="flex items-start gap-3"><div className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0" style={{background:"#FBE3C4"}}>
-        <AlertTriangle size={17} style={{color:C.amber}}/></div>
-        <div className="flex-1 min-w-0"><p style={{fontSize:13.5,fontWeight:700,color:"#7A4206"}}>Needs attention before the next shift</p>
-          <p className="mt-0.5" style={{fontSize:13,color:"#8A5312"}}>{attention.slice(0,4).map(e=>e.name).join(", ")}{attention.length>4?` and ${attention.length-4} more`:""}.</p></div>
-        <Button variant="secondary" size="sm" iconRight={ChevronRight} onClick={()=>setPage("inspection")}>Review</Button></div></Card>}
-    <div className="grid xl:grid-cols-3 gap-5">
-      <div className="xl:col-span-2 space-y-5"><div>
+    <Metrics className="mb-5" cols="grid-cols-2 md:grid-cols-4 2xl:grid-cols-8">
+      {cards.map((c,i)=><StatCard key={c.label} {...c} delay={i*45} loading={loading}/>)}</Metrics>
+    {!loading&&attention.length>0&&<div role="status" className="mb-5 flex flex-wrap items-center gap-3 px-4 py-3 rounded" style={{background:C.paper,border:`1px solid ${C.line}`,borderLeft:`4px solid ${C.amber}`}}>
+        <AlertTriangle size={18} className="shrink-0" style={{color:C.amber}} aria-hidden="true"/>
+        <div className="flex-1 min-w-[200px]"><p style={{fontSize:T.body,fontWeight:600,color:C.ink}}>Needs attention before the next shift</p>
+          <p className="mt-0.5" style={{fontSize:13.5,color:C.ink2}}>{attention.slice(0,4).map(e=>e.name).join(", ")}{attention.length>4?` and ${attention.length-4} more`:""}.</p></div>
+        <Button variant="secondary" size="sm" iconRight={ChevronRight} onClick={()=>setPage("inspection")}>Review</Button></div>}
+    <div className="grid 2xl:grid-cols-[minmax(0,1fr)_340px] gap-5">
+      <div className="space-y-5 min-w-0 order-2 2xl:order-1"><div>
         <SubHead title="Equipment register" desc="Live status across portable and fixed assets"
-          action={<Segmented size="sm" value={view} onChange={setView} options={[{value:"grid",label:"Grid",icon:LayoutGrid},{value:"list",label:"List",icon:List}]}/>}/>
-        {loading?<div className="grid sm:grid-cols-2 gap-4">{[0,1,2,3].map(i=><Card key={i} className="p-4">
-          <Skeleton w="60%" h={15}/><Skeleton w="40%" h={11} className="mt-2"/><Skeleton h={9} className="mt-4"/><Skeleton h={9} className="mt-2"/><Skeleton h={30} r={8} className="mt-4"/></Card>)}</div>
-        :view==="grid"?<div className="grid sm:grid-cols-2 gap-4">{equipment.slice(0,6).map((eq,i)=><EquipmentCard key={eq.id} eq={eq} onOpen={onOpen} onStart={onStart} canStart={!session} delay={i*45}/>)}</div>
-        :<Card className="overflow-hidden"><DataTable dense onRowClick={onOpen} rows={equipment} columns={[
-          {key:"name",label:"Asset",sortable:true,render:r=><div className="flex items-center gap-2.5">
-            <div className="w-7 h-7 rounded-lg flex items-center justify-center" style={{background:STATUS[r.status].bg}}>{r.kind==="Portable"?<PortableXray size={13} style={{color:STATUS[r.status].fg}}/>:<XrayRoom size={13} style={{color:STATUS[r.status].fg}}/>}</div>
-            <div><div style={{fontWeight:600}}>{r.name}</div><Tag>{r.tag}</Tag></div></div>},
-          {key:"status",label:"Status",sortable:true,render:r=><StatusBadge status={r.status}/>},
-          {key:"dept",label:"Location",sortable:true,render:r=><span style={{color:C.muted}}>{r.dept}</span>},
-          {key:"lastInspection",label:"Checked",sortable:true,render:r=><span style={{color:r.lastInspection===todayStr()?C.green:C.amber,fontWeight:600,fontSize:12.5}}>{r.lastInspection===todayStr()?"Today":fmtShort(r.lastInspection)}</span>},
-        ]}/></Card>}
+          action={<Segmented size="sm" value={view} onChange={setView} options={[{value:"list",label:"List",icon:List},{value:"grid",label:"Grid",icon:LayoutGrid}]}/>}/>
+        {loading?<div className="grid sm:grid-cols-2 gap-3">{[0,1,2,3].map(i=><Card key={i} className="p-4">
+          <Skeleton w="60%" h={15}/><Skeleton w="40%" h={11} className="mt-2"/><Skeleton h={9} className="mt-4"/><Skeleton h={9} className="mt-2"/><Skeleton h={30} r={4} className="mt-4"/></Card>)}</div>
+        :view==="grid"?<div className="grid sm:grid-cols-2 gap-3">{equipment.slice(0,6).map((eq,i)=><EquipmentCard key={eq.id} eq={eq} onOpen={onOpen} onStart={onStart} canStart={!session} delay={i*45}/>)}</div>
+        :<Card className="overflow-hidden"><DataTable dense onRowClick={onOpen} rows={equipment} columns={registerColumns({actions:{onOpen,onStart,canStart:!session}})}/></Card>}
       </div></div>
-      <div className="space-y-5">
-        <Card className="p-5"><SubHead title="Shift readiness" desc="Inspection completion"/>
-          <div className="flex items-end gap-3 mb-3"><span style={{fontFamily:mono,fontSize:34,fontWeight:700,color:compliance>=90?C.green:C.amber,letterSpacing:"-.03em",lineHeight:1}}>{Math.round(useCountUp(loading?0:compliance))}%</span>
-            <span className="mb-1" style={{fontSize:12.5,color:C.muted}}>{equipment.length-s.pending} of {equipment.length} assets</span></div>
+      <div className="grid md:grid-cols-2 gap-5 content-start order-1 2xl:order-2 2xl:grid-cols-1">
+        <Card className="p-4"><SubHead title="Shift readiness" desc="Inspection completion"/>
+          <div className="flex items-baseline gap-3 mb-2.5 tabular"><span style={{fontSize:30,fontWeight:600,color:C.ink,lineHeight:1}}>{loading?0:compliance}%</span>
+            <span style={{fontSize:13.5,color:C.muted}}>{equipment.length-s.pending} of {equipment.length} assets</span></div>
           <Progress value={loading?0:compliance} tone={compliance>=90?C.green:C.amber} height={6}/>
-          <div className="grid grid-cols-3 gap-2 mt-4 pt-4" style={{borderTop:`1px solid ${C.line}`}}>
-            {[["Passed",equipment.length-s.pending,C.green],["Pending",s.pending,C.amber],["Faults",tickets.filter(t=>t.status!=="Closed").length,C.red]].map(([l,v,col])=>
-              <div key={l}><div style={{fontFamily:mono,fontSize:17,fontWeight:700,color:col}}>{v}</div><div style={{fontSize:11,color:C.faint}}>{l}</div></div>)}</div>
+          <div className="grid grid-cols-3 mt-3.5 pt-3" style={{borderTop:`1px solid ${C.line}`}}>
+            {[["Passed",equipment.length-s.pending,C.green],["Pending",s.pending,C.amber],["Faults",tickets.filter(t=>t.status!=="Closed").length,C.red]].map(([l,v,col],i)=>
+              <div key={l} className={i?"pl-3":""} style={{borderLeft:i?`1px solid ${C.line}`:"none"}}><div className="tabular" style={{fontSize:18,fontWeight:600,color:C.ink}}>{v}</div><div className="flex items-center gap-1.5" style={{fontSize:12.5,color:C.muted}}><span aria-hidden="true" style={{width:7,height:7,borderRadius:2,background:col}}/>{l}</div></div>)}</div>
         </Card>
+        <LeaveCountdown user={user}/>
         <ActivityFeed items={activity} loading={loading}/>
-        <Card className="p-5"><SubHead title="Compliance trend" desc="Last 8 weeks"/>
-          <div style={{height:132}}><ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={COMPLIANCE} margin={{top:4,right:2,left:-26,bottom:0}}>
-              <defs><linearGradient id="gc" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={C.blue} stopOpacity={.25}/><stop offset="100%" stopColor={C.blue} stopOpacity={0}/></linearGradient></defs>
-              <CartesianGrid strokeDasharray="2 4" stroke={C.line} vertical={false}/>
-              <XAxis dataKey="week" tick={{fontSize:10,fill:C.faint,fontFamily:mono}} axisLine={false} tickLine={false}/>
-              <YAxis domain={[80,100]} tick={{fontSize:10,fill:C.faint,fontFamily:mono}} axisLine={false} tickLine={false}/>
-              <Tooltip content={<ChartTip unit="%" name="Inspection compliance"/>} cursor={{stroke:C.lineStrong,strokeDasharray:"3 3"}}/>
-              <Area type="monotone" dataKey="pct" stroke={C.blue} strokeWidth={2.2} fill="url(#gc)" animationDuration={900}/>
+        <Card className="p-4"><SubHead title="Compliance trend" desc="Last 8 weeks"/>
+          <div style={{height:160}}><ResponsiveContainer width="100%" height="100%">
+            <AreaChart data={COMPLIANCE} margin={{top:4,right:14,left:-26,bottom:0}}>
+              <CartesianGrid stroke={C.line} vertical={false}/>
+              <XAxis dataKey="week" interval={0} tick={{fontSize:11,fill:C.muted}} axisLine={false} tickLine={false}/>
+              <YAxis domain={[80,100]} ticks={[80,85,90,95,100]} interval={0} tick={{fontSize:11,fill:C.muted}} axisLine={false} tickLine={false}/>
+              <Tooltip content={<ChartTip unit="%" name="Inspection compliance"/>} cursor={{stroke:C.lineStrong}}/>
+              <Area type="linear" dataKey="pct" stroke={C.blue} strokeWidth={1.8} fill={C.blue50} isAnimationActive={false}/>
             </AreaChart></ResponsiveContainer></div></Card>
       </div>
     </div>
@@ -752,7 +779,7 @@ function Dashboard({equipment,tickets,activity,user,session,onOpen,onStart,loadi
 
 /* ═══ EQUIPMENT PAGE ═══ */
 function EquipmentPage({kind,equipment,session,onOpen,onStart,loading}){
-  const [filter,setFilter]=useState("All"); const [view,setView]=useState("grid"); const [q,setQ]=useState("");
+  const [filter,setFilter]=useState("All"); const [view,setView]=useState(()=>wideScreen()?"list":"grid"); const [q,setQ]=useState("");
   const list=equipment.filter(e=>e.kind===kind);
   let shown=filter==="All"?list:list.filter(e=>e.status===filter);
   if(q.trim()){ const s=q.toLowerCase(); shown=shown.filter(e=>e.name.toLowerCase().includes(s)||e.tag.toLowerCase().includes(s)||e.dept.toLowerCase().includes(s)); }
@@ -762,28 +789,19 @@ function EquipmentPage({kind,equipment,session,onOpen,onStart,loading}){
       eyebrow={kind==="Portable"?"Mobile fleet":"Fixed installations"} title={kind==="Portable"?"Portable X-Ray machines":"X-Ray rooms"}
       desc={`${list.length} registered assets · ${list.filter(e=>e.status==="Available").length} available now`}
       action={<Button variant="secondary" size="sm" icon={Download} disabled={loading} onClick={()=>window.print()}>Export register</Button>}/>
-    <div className="flex flex-wrap items-center gap-3 mb-5">
-      <div className="relative flex-1 min-w-0" style={{maxWidth:280}}><Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2" style={{color:C.faint}}/>
-        <input value={q} onChange={e=>setQ(e.target.value)} placeholder="Filter by name, tag or ward" style={{...inputStyle,paddingLeft:33,height:36}}/></div>
-      <div className="overflow-x-auto"><Segmented options={opts} value={filter} onChange={setFilter} size="sm"/></div>
-      <div className="ml-auto"><Segmented size="sm" value={view} onChange={setView} options={[{value:"grid",label:"",icon:LayoutGrid},{value:"list",label:"",icon:List}]}/></div>
+    <div className="dris-toolbar flex flex-wrap items-center gap-2 mb-4 p-2 rounded" style={{background:C.paper,border:`1px solid ${C.line}`}}>
+      <label className="relative flex-1 min-w-[200px]" style={{maxWidth:320}}><span className="sr-only">Filter equipment</span><Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2" style={{color:C.muted}}/>
+        <input value={q} onChange={e=>setQ(e.target.value)} placeholder="Filter by name, tag or ward" style={{...inputStyle,paddingLeft:34}}/></label>
+      <div className="overflow-x-auto max-w-full"><Segmented options={opts} value={filter} onChange={setFilter} size="sm"/></div>
+      <div className="ml-auto"><Segmented size="sm" value={view} onChange={setView} options={[{value:"list",label:"List",icon:List},{value:"grid",label:"Grid",icon:LayoutGrid}]}/></div>
     </div>
-    {loading?<div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-4">{[0,1,2,3,4,5].map(i=><Card key={i} className="p-4">
-      <Skeleton w="55%" h={15}/><Skeleton w="35%" h={11} className="mt-2"/><Skeleton h={9} className="mt-4"/><Skeleton h={9} className="mt-2"/><Skeleton h={30} r={8} className="mt-4"/></Card>)}</div>
+    {loading?<div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-3">{[0,1,2,3,4,5].map(i=><Card key={i} className="p-4">
+      <Skeleton w="55%" h={15}/><Skeleton w="35%" h={11} className="mt-2"/><Skeleton h={9} className="mt-4"/><Skeleton h={9} className="mt-2"/><Skeleton h={30} r={4} className="mt-4"/></Card>)}</div>
     :shown.length===0?<Card><Empty icon={Filter} title="Nothing matches these filters"
       body={`No ${kind.toLowerCase()} assets match your current search and status filter.`}
       action={<Button variant="secondary" size="sm" onClick={()=>{setFilter("All");setQ("");}}>Clear filters</Button>}/></Card>
-    :view==="grid"?<div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-4">{shown.map((eq,i)=><EquipmentCard key={eq.id} eq={eq} onOpen={onOpen} onStart={onStart} canStart={!session} delay={i*40}/>)}</div>
-    :<Card className="overflow-hidden"><DataTable onRowClick={onOpen} rows={shown} columns={[
-      {key:"name",label:"Asset",sortable:true,render:r=><div className="flex items-center gap-2.5">
-        <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{background:STATUS[r.status].bg}}>{r.kind==="Portable"?<PortableXray size={14} style={{color:STATUS[r.status].fg}}/>:<XrayRoom size={14} style={{color:STATUS[r.status].fg}}/>}</div>
-        <div><div style={{fontWeight:600}}>{r.name}</div><div className="flex gap-1.5 mt-0.5"><Tag>{r.tag}</Tag><span style={{fontSize:11,color:C.faint}}>{r.model}</span></div></div></div>},
-      {key:"status",label:"Status",sortable:true,render:r=><StatusBadge status={r.status}/>},
-      {key:"dept",label:"Location",sortable:true,render:r=><span style={{color:C.muted}}>{r.dept}</span>},
-      {key:"user",label:"Operator",sortable:true,render:r=>r.user?<div className="flex items-center gap-2"><Avatar name={r.user} size={24}/><span style={{fontSize:12.5}}>{r.user}</span></div>:<span style={{color:C.faint,fontSize:12.5}}>Unassigned</span>},
-      {key:"lastInspection",label:"Checked",sortable:true,render:r=><span className="inline-flex items-center gap-1" style={{color:r.lastInspection===todayStr()?C.green:C.amber,fontWeight:600,fontSize:12.5}}>{r.lastInspection===todayStr()?<CheckCircle2 size={12}/>:<AlertTriangle size={12}/>}{r.lastInspection===todayStr()?"Today":fmtShort(r.lastInspection)}</span>},
-      {key:"act",label:"",width:40,render:()=><ChevronRight size={15} style={{color:C.faint}}/>},
-    ]}/></Card>}
+    :view==="grid"?<div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-3">{shown.map((eq,i)=><EquipmentCard key={eq.id} eq={eq} onOpen={onOpen} onStart={onStart} canStart={!session} delay={i*40}/>)}</div>
+    :<Card className="overflow-hidden"><DataTable onRowClick={onOpen} rows={shown} columns={registerColumns({actions:{onOpen,onStart,canStart:!session}})}/></Card>}
   </div>;
 }
 
@@ -801,68 +819,62 @@ function InspectionPage({equipment,inspections,user,onInspect,loading}){
       action={onInspect&&due.length>0&&<Button size="sm" icon={ClipboardCheck} onClick={()=>onInspect(due[0])}>Inspect next asset</Button>}/>
 
     {/* PART 2 FIX — visible role scope banner */}
-    <Card className="p-3.5 mb-5" style={{background:canSeeAll?C.blue50:C.canvas,borderColor:canSeeAll?C.blue100:C.line}}>
-      <div className="flex items-center gap-3">
-        {canSeeAll?<ShieldCheck size={16} style={{color:C.blue}}/>:<Info size={16} style={{color:C.muted}}/>}
-        <p style={{fontSize:12.5,color:canSeeAll?"#0B4C90":C.muted}}>
+    <Note className="mb-4" tone={canSeeAll?"info":"neutral"} icon={canSeeAll?ShieldCheck:Info}>
           {canSeeAll
             ? <>As a <strong>{user.role}</strong> you can see reports from <strong>every technologist</strong> in the department.</>
             : <>As a <strong>Technologist</strong> you see the reports you submitted. Supervisors can see all reports.</>}
-        </p>
-      </div>
-    </Card>
+    </Note>
 
-    <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
+    <Metrics className="mb-5">
       <StatCard label="Due today" value={due.length} tone={C.amber} sub="Not yet checked" loading={loading} delay={0}/>
       <StatCard label="Completed" value={done.length} tone={C.green} sub="Signed off" trend={18} loading={loading} delay={45}/>
       <StatCard label="Reported faults" value={flagged.length} tone={C.red} sub="Awaiting review" loading={loading} delay={90}/>
       <StatCard label="Compliance" value={pct} suffix="%" tone={pct>=90?C.green:C.amber} sub="This shift" loading={loading} delay={135}/>
-    </div>
-    <div className="mb-5"><Segmented value={tab} onChange={setTab} options={[
+    </Metrics>
+    <div className="mb-4 overflow-x-auto"><Segmented value={tab} onChange={setTab} options={[
       {value:"due",label:"Due",count:due.length},{value:"done",label:"Completed",count:done.length},
       {value:"flagged",label:"Reported faults",count:flagged.length}]}/></div>
 
     {tab==="due"&&(due.length===0
       ?<Card><Empty icon={CheckCircle2} title="Every asset has been inspected" body="The full register is signed off for this shift."/></Card>
-      :<div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-4">
-        {due.map((eq,i)=><Card key={eq.id} hover className="p-4" style={{animation:`fadeRise .45s ${EASE} both`,animationDelay:`${i*45}ms`}}>
-          <div className="flex items-start justify-between gap-2 mb-3">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0" style={{background:C.amber50}}><Timer size={16} style={{color:C.amber}}/></div>
-              <div className="min-w-0"><div className="truncate" style={{fontSize:13.5,fontWeight:700,color:C.ink}}>{eq.name}</div><Tag>{eq.tag}</Tag></div></div>
-            <StatusBadge status={eq.status}/></div>
-          <p className="mb-3.5" style={{fontSize:12.5,color:C.muted}}>Last checked {fmtShort(eq.lastInspection)} · {eq.dept}</p>
-          {onInspect&&<Button size="sm" icon={ClipboardCheck} full onClick={()=>onInspect(eq)}>Start inspection</Button>}
-        </Card>)}
-      </div>)}
+      :<Card className="overflow-hidden"><ul aria-label="Assets due for inspection">
+        {due.map((eq,i)=><li key={eq.id} className="dris-worklist-row flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3" style={{borderTop:i?`1px solid ${C.line}`:"none"}}>
+          <Timer size={17} className="shrink-0" style={{color:C.amber}} aria-hidden="true"/>
+          <div className="min-w-0 flex-1" style={{flexBasis:220}}>
+            <div className="flex items-center gap-2 flex-wrap"><span style={{fontSize:14.5,fontWeight:600,color:C.ink}}>{eq.name}</span><Tag>{eq.tag}</Tag></div>
+            <p className="mt-0.5" style={{fontSize:13,color:C.muted}}>Last checked {fmtShort(eq.lastInspection)} · {eq.dept}</p></div>
+          <div style={{minWidth:110}}><StatusBadge status={eq.status}/></div>
+          {onInspect&&<Button size="sm" icon={ClipboardCheck} className="dris-worklist-action" onClick={()=>onInspect(eq)}>Start inspection</Button>}
+        </li>)}
+      </ul></Card>)}
 
     {tab==="done"&&<Card className="overflow-hidden"><DataTable rows={done} columns={[
-      {key:"name",label:"Asset",sortable:true,render:r=><div><div style={{fontWeight:600}}>{r.name}</div><Tag>{r.tag}</Tag></div>},
-      {key:"dept",label:"Location",sortable:true,render:r=><span style={{color:C.muted}}>{r.dept}</span>},
+      {key:"name",label:"Asset",sortable:true,render:r=><div className="flex items-center gap-2"><Tag>{r.tag}</Tag><span style={{fontWeight:500}}>{r.name}</span></div>},
+      {key:"dept",label:"Location",sortable:true,render:r=><span style={{color:C.ink2}}>{r.dept}</span>},
       {key:"by",label:"Inspected by",render:r=>{const rec=inspections.filter(i=>i.equipId===r.id).slice(-1)[0];const nm=rec?.by||user.name;
-        return <div className="flex items-center gap-2"><Avatar name={nm} size={24}/><span style={{fontSize:12.5}}>{nm}</span></div>;}},
+        return <span>{nm}</span>;}},
       {key:"res",label:"Result",render:r=>{const rec=inspections.filter(i=>i.equipId===r.id).slice(-1)[0];const pass=rec?rec.answers.every(Boolean):true;
-        return pass?<span className="inline-flex items-center gap-1.5" style={{color:C.green,fontWeight:600,fontSize:12.5}}><CheckCircle2 size={14}/> All checks passed</span>
-          :<span className="inline-flex items-center gap-1.5" style={{color:C.red,fontWeight:600,fontSize:12.5}}><XCircle size={14}/> Fault reported</span>;}},
-      {key:"date",label:"Date",render:()=><span style={{fontFamily:mono,fontSize:12.5,color:C.muted}}>{fmtShort(todayStr())}</span>},
+        return pass?<span className="inline-flex items-center gap-1.5" style={{color:C.green,fontWeight:500}}><CheckCircle2 size={15}/> All checks passed</span>
+          :<span className="inline-flex items-center gap-1.5" style={{color:C.red,fontWeight:500}}><XCircle size={15}/> Fault reported</span>;}},
+      {key:"date",label:"Date",render:()=><span className="tabular" style={{color:C.ink2}}>{fmtShort(todayStr())}</span>},
     ]}/></Card>}
 
     {tab==="flagged"&&<div className="space-y-3">
       {flagged.length===0&&<Card><Empty icon={ShieldCheck} title="No faults reported" body="Every completed inspection passed all three checks."/></Card>}
       {flagged.map((i,idx)=>{ const eq=equipment.find(e=>e.id===i.equipId); const qs=eq?.kind==="Portable"?PORTABLE_Q:ROOM_Q;
-        return <Card key={i.id} className="p-4" style={{animation:`fadeRise .45s ${EASE} both`,animationDelay:`${idx*55}ms`}}>
-          <div className="flex flex-wrap items-start justify-between gap-3 mb-3.5">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style={{background:C.red50}}><AlertTriangle size={18} style={{color:C.red}}/></div>
-              <div><div className="flex items-center gap-2"><span style={{fontSize:14,fontWeight:700,color:C.ink}}>{eq?.name}</span><Tag>{i.id.slice(0,8)}</Tag></div>
-                <p className="mt-0.5" style={{fontSize:12,color:C.muted}}>Reported by {i.by} · {fmtDate(i.date)}</p></div></div>
+        return <Card key={i.id} className="p-4" style={{borderLeft:`4px solid ${C.red}`}}>
+          <div className="flex flex-wrap items-start justify-between gap-3 mb-3">
+            <div className="flex items-start gap-3">
+              <AlertTriangle size={18} className="shrink-0 mt-0.5" style={{color:C.red}} aria-hidden="true"/>
+              <div><div className="flex items-center gap-2 flex-wrap"><span style={{fontSize:15,fontWeight:600,color:C.ink}}>{eq?.name}</span><Tag>{i.id.slice(0,8)}</Tag></div>
+                <p className="mt-0.5" style={{fontSize:13,color:C.muted}}>Reported by {i.by} · {fmtDate(i.date)}</p></div></div>
             <StatusBadge status={eq?.status||"Offline"}/></div>
           <div className="space-y-1.5 mb-3.5 pl-1">
-            {i.answers.map((a,ix)=><div key={ix} className="flex items-start gap-2" style={{fontSize:12.5}}>
+            {i.answers.map((a,ix)=><div key={ix} className="flex items-start gap-2" style={{fontSize:13.5}}>
               {a?<CheckCircle2 size={14} style={{color:C.green}} className="mt-0.5 shrink-0"/>:<XCircle size={14} style={{color:C.red}} className="mt-0.5 shrink-0"/>}
-              <span style={{color:a?C.faint:C.ink,fontWeight:a?400:600}}>{qs[ix]}</span></div>)}</div>
-          {i.comment&&<div className="flex gap-2 p-3 rounded-lg" style={{background:C.canvas,border:`1px solid ${C.line}`}}>
-            <MessageSquare size={13} style={{color:C.faint}} className="mt-0.5 shrink-0"/><p style={{fontSize:12.5,color:C.ink2,lineHeight:1.55}}>{i.comment}</p></div>}
+              <span style={{color:a?C.muted:C.ink,fontWeight:a?400:600}}>{qs[ix]}</span></div>)}</div>
+          {i.comment&&<div className="flex gap-2 p-3 rounded" style={{background:C.surface2,border:`1px solid ${C.line}`}}>
+            <MessageSquare size={14} style={{color:C.muted}} className="mt-0.5 shrink-0"/><p style={{fontSize:13.5,color:C.ink2,lineHeight:1.55}}>{i.comment}</p></div>}
         </Card>; })}
     </div>}
   </div>;
@@ -879,53 +891,50 @@ function TicketsPage({tickets,equipment,user,onCreate,onComment,onPhoto,loading}
     <PageHead crumbs={["Operations","Maintenance"]} eyebrow="Fault escalation" title="Maintenance tickets"
       desc="Raised by supervisors and routed to Biomedical Engineering."
       action={canCreate?<Button size="sm" icon={Plus} onClick={onCreate}>New ticket</Button>
-        :<span className="flex items-center gap-1.5 px-3 py-2 rounded-lg" style={{background:C.canvas,border:`1px solid ${C.line}`,fontSize:12,color:C.muted}}><Lock size={12}/> Supervisors raise tickets</span>}/>
-    {!canCreate&&<Card className="p-4 mb-5" style={{background:C.blue50,borderColor:C.blue100}}>
-      <div className="flex gap-3"><Info size={17} style={{color:C.blue}} className="mt-0.5 shrink-0"/>
-        <p style={{fontSize:13,color:"#0B4C90",lineHeight:1.6}}>Report faults through the daily inspection. A supervisor reviews every failed check and raises the maintenance ticket from there.</p></div></Card>}
-    <div className="mb-5"><Segmented value={tab} onChange={setTab} options={[
+        :<span className="flex items-center gap-1.5 px-3 rounded" style={{minHeight:34,border:`1px solid ${C.line}`,fontSize:13,color:C.muted}}><Lock size={13}/> Supervisors raise tickets</span>}/>
+    {!canCreate&&<Note className="mb-4">Report faults through the daily inspection. A supervisor reviews every failed check and raises the maintenance ticket from there.</Note>}
+    <div className="mb-4 overflow-x-auto"><Segmented value={tab} onChange={setTab} options={[
       {value:"All",label:"All",count:tickets.length},{value:"Active",label:"Active",count:tickets.filter(t=>t.status!=="Closed").length},
       {value:"Closed",label:"Closed",count:tickets.filter(t=>t.status==="Closed").length}]}/></div>
     <div className="grid lg:grid-cols-5 gap-5">
-      <div className="lg:col-span-3 space-y-3">
-        {loading?[0,1,2].map(i=><Card key={i} className="p-4"><Skeleton w="30%" h={11}/><Skeleton w="70%" h={15} className="mt-2.5"/><Skeleton h={10} className="mt-3"/></Card>)
-        :shown.map((t,i)=>{ const eq=equipment.find(e=>e.id===t.equipId); const on=sel?.id===t.id;
-          return <Card key={t.id} hover className="p-4 cursor-pointer" style={{borderColor:on?C.blue:undefined,boxShadow:on?`0 0 0 3px ${C.blue50}`:undefined,animation:`fadeRise .45s ${EASE} both`,animationDelay:`${i*45}ms`}} onClick={()=>setSel(t)}>
-            <div className="flex items-start justify-between gap-3 mb-2">
-              <div className="min-w-0 flex-1"><div className="flex items-center gap-2 flex-wrap mb-1.5"><Tag tone="blue">{t.id}</Tag><Priority value={t.priority}/></div>
-                <h3 style={{fontSize:14,fontWeight:700,color:C.ink,letterSpacing:"-.01em"}}>{t.problem}</h3>
-                <p className="mt-1 flex items-center gap-1.5 flex-wrap" style={{fontSize:12,color:C.muted}}>
-                  <span style={{fontWeight:600}}>{eq?.name}</span><span style={{color:C.faint}}>·</span>{t.createdBy}<span style={{color:C.faint}}>·</span><span style={{fontFamily:mono}}>{fmtShort(t.date)}</span></p></div>
-              <span className="px-2 py-1 rounded shrink-0" style={{background:bg[t.status],color:tone[t.status],fontSize:11.5,fontWeight:600}}>{t.status}</span></div>
-            <p style={{fontSize:12.5,color:C.muted,lineHeight:1.55,display:"-webkit-box",WebkitLineClamp:2,WebkitBoxOrient:"vertical",overflow:"hidden"}}>{t.description}</p>
-            {t.comments.length>0&&<div className="flex items-center gap-1.5 mt-2.5 pt-2.5" style={{borderTop:`1px solid ${C.line}`,fontSize:11.5,color:C.faint}}>
-              <MessageSquare size={12}/> {t.comments.length} {t.comments.length===1?"comment":"comments"}</div>}
-            {t.photos?.length>0&&<div className="flex items-center gap-1.5 mt-1.5" style={{fontSize:11.5,color:C.faint}}><Camera size={12}/> {t.photos.length} {t.photos.length===1?"photo":"photos"}</div>}
-          </Card>; })}
+      <div className="lg:col-span-3 min-w-0">
+        {loading?<Card>{[0,1,2].map(i=><div key={i} className="p-4" style={{borderTop:i?`1px solid ${C.line}`:"none"}}><Skeleton w="30%" h={11}/><Skeleton w="70%" h={15} className="mt-2.5"/><Skeleton h={10} className="mt-3"/></div>)}</Card>
+        :<Card className="overflow-hidden"><ul aria-label="Maintenance tickets">{shown.map((t,i)=>{ const eq=equipment.find(e=>e.id===t.equipId); const on=sel?.id===t.id;
+          return <li key={t.id}><button type="button" aria-pressed={on} className="w-full text-left p-4 block" style={{borderTop:i?`1px solid ${C.line}`:"none",background:on?C.blue50:"transparent",boxShadow:on?`inset 3px 0 0 ${C.blue}`:"none"}} onClick={()=>setSel(t)}>
+            <div className="flex items-start justify-between gap-3 mb-1.5">
+              <div className="min-w-0 flex-1"><div className="flex items-center gap-3 flex-wrap mb-1"><Tag tone="blue">{t.id}</Tag><Priority value={t.priority}/></div>
+                <h3 style={{fontSize:15,fontWeight:600,color:C.ink}}>{t.problem}</h3>
+                <p className="mt-0.5 flex items-center gap-1.5 flex-wrap" style={{fontSize:13,color:C.muted}}>
+                  <span style={{fontWeight:500,color:C.ink2}}>{eq?.name}</span><span>·</span>{t.createdBy}<span>·</span><span className="tabular">{fmtShort(t.date)}</span></p></div>
+              <span className="inline-flex items-center gap-1.5 shrink-0" style={{color:tone[t.status],fontSize:13,fontWeight:500}}><span aria-hidden="true" style={{width:8,height:8,borderRadius:2,background:tone[t.status]}}/>{t.status}</span></div>
+            <p style={{fontSize:13.5,color:C.ink2,lineHeight:1.55,display:"-webkit-box",WebkitLineClamp:2,WebkitBoxOrient:"vertical",overflow:"hidden"}}>{t.description}</p>
+            {(t.comments.length>0||t.photos?.length>0)&&<div className="flex items-center gap-4 mt-2" style={{fontSize:12.5,color:C.muted}}>
+              {t.comments.length>0&&<span className="flex items-center gap-1.5"><MessageSquare size={13}/> {t.comments.length} {t.comments.length===1?"comment":"comments"}</span>}
+              {t.photos?.length>0&&<span className="flex items-center gap-1.5"><Camera size={13}/> {t.photos.length} {t.photos.length===1?"photo":"photos"}</span>}</div>}
+          </button></li>; })}</ul></Card>}
       </div>
       <div className="lg:col-span-2">
-        {sel?<Card className="p-5 sticky top-20" style={{animation:`fadeRise .35s ${EASE}`}}>
-          <div className="flex items-center justify-between mb-3"><Tag tone="blue">{sel.id}</Tag>
-            <button onClick={()=>setSel(null)} className="p-1 rounded" style={{color:C.faint}}><X size={16}/></button></div>
-          <h3 style={{fontSize:16,fontWeight:700,color:C.ink,letterSpacing:"-.015em"}}>{sel.problem}</h3>
-          <div className="flex gap-2 mt-2.5 mb-4"><Priority value={sel.priority}/>
-            <span className="px-2 py-0.5 rounded" style={{background:bg[sel.status],color:tone[sel.status],fontSize:11.5,fontWeight:600}}>{sel.status}</span></div>
-          <dl className="space-y-2.5 mb-4 pb-4" style={{borderBottom:`1px solid ${C.line}`}}>
+        {sel?<Card className="p-5 lg:sticky lg:top-4">
+          <div className="flex items-center justify-between mb-2"><Tag tone="blue">{sel.id}</Tag>
+            <button onClick={()=>setSel(null)} aria-label="Close ticket" className="dris-icon-btn rounded -mr-2" style={{color:C.muted}}><X size={17}/></button></div>
+          <h3 style={{fontSize:17,fontWeight:600,color:C.ink}}>{sel.problem}</h3>
+          <div className="flex gap-4 mt-2 mb-4"><Priority value={sel.priority}/>
+            <span className="inline-flex items-center gap-1.5" style={{color:tone[sel.status],fontSize:13,fontWeight:500}}><span aria-hidden="true" style={{width:8,height:8,borderRadius:2,background:tone[sel.status]}}/>{sel.status}</span></div>
+          <dl className="space-y-2 mb-4 pb-4" style={{borderBottom:`1px solid ${C.line}`}}>
             {[["Equipment",equipment.find(e=>e.id===sel.equipId)?.name],["Raised by",sel.createdBy],["Date",fmtDate(sel.date)]].map(([k,v])=>
-              <div key={k} className="flex justify-between gap-2" style={{fontSize:12.5}}><dt style={{color:C.faint}}>{k}</dt><dd style={{color:C.ink,fontWeight:500}}>{v}</dd></div>)}</dl>
-          <p className="mb-5" style={{fontSize:13,color:C.ink2,lineHeight:1.65}}>{sel.description}</p>
+              <div key={k} className="flex justify-between gap-2" style={{fontSize:13.5}}><dt style={{color:C.muted}}>{k}</dt><dd style={{color:C.ink,fontWeight:500}}>{v}</dd></div>)}</dl>
+          <p className="mb-5" style={{fontSize:14,color:C.ink2,lineHeight:1.6}}>{sel.description}</p>
           <TicketPhotoGallery C={C} ticket={sel} canAdd={canManageTickets(user)} onAdded={(id,pid)=>{onPhoto(id,pid);setSel(x=>x&&x.id===id?{...x,photos:[...(x.photos||[]),pid]}:x);}}/>
-          <div className="mb-2.5" style={{fontSize:10.5,fontWeight:700,color:C.muted,letterSpacing:".07em",textTransform:"uppercase"}}>Activity ({sel.comments.length})</div>
+          <div className="mb-2" style={{fontSize:14,fontWeight:600,color:C.ink}}>Activity ({sel.comments.length})</div>
           <div className="space-y-2.5 mb-4">
-            {sel.comments.length===0&&<p style={{fontSize:12.5,color:C.faint}}>No comments yet.</p>}
-            {sel.comments.map((c,i)=><div key={i} className="flex gap-2.5"><Avatar name={c.by} size={26}/>
-              <div className="flex-1 min-w-0 p-2.5 rounded-lg" style={{background:C.canvas}}>
-                <div className="flex justify-between items-baseline gap-2 mb-1"><span style={{fontSize:12,fontWeight:700,color:C.ink}}>{c.by}</span><span style={{fontFamily:mono,fontSize:10.5,color:C.faint}}>{c.at}</span></div>
-                <p style={{fontSize:12.5,color:C.ink2,lineHeight:1.5}}>{c.text}</p></div></div>)}</div>
+            {sel.comments.length===0&&<p style={{fontSize:13.5,color:C.muted}}>No comments yet.</p>}
+            {sel.comments.map((c,i)=><div key={i} className="pl-3" style={{borderLeft:`2px solid ${C.line}`}}>
+                <div className="flex justify-between items-baseline gap-2 mb-0.5"><span style={{fontSize:13.5,fontWeight:600,color:C.ink}}>{c.by}</span><span className="tabular" style={{fontSize:12.5,color:C.muted}}>{c.at}</span></div>
+                <p style={{fontSize:13.5,color:C.ink2,lineHeight:1.5}}>{c.text}</p></div>)}</div>
           {canManageTickets(user)?<div className="flex gap-2">
-            <input value={draft} onChange={e=>setDraft(e.target.value)} placeholder="Add a comment" style={{...inputStyle,height:36}}/>
+            <input value={draft} onChange={e=>setDraft(e.target.value)} placeholder="Add a comment" aria-label="Add a comment" style={inputStyle}/>
             <Button size="sm" icon={Send} disabled={!draft.trim()} onClick={()=>{onComment(sel.id,draft);setSel({...sel,comments:[...sel.comments,{by:user.name,at:"now",text:draft}]});setDraft("");}}/>
-          </div>:<p style={{fontSize:11.5,color:C.faint}}>Comments are restricted to supervisors and above.</p>}
+          </div>:<p style={{fontSize:13,color:C.muted}}>Comments are restricted to supervisors and above.</p>}
         </Card>
         :<Card><Empty icon={FileText} title="Select a ticket" body="Choose a ticket to read the full description, repair history and comments."/></Card>}
       </div>
@@ -945,70 +954,67 @@ function ReportsPage({equipment,tickets,user,loading}){
       action={<div className="flex gap-2">
         <Segmented size="sm" value={range} onChange={setRange} options={[{value:"7d",label:"7d"},{value:"30d",label:"30d"},{value:"90d",label:"90d"}]}/>
         <Button variant="secondary" size="sm" icon={Download} onClick={()=>window.print()}>Export PDF</Button></div>}/>
-    {atLeast(user,"Manager")&&<Card className="p-3.5 mb-5" style={{background:C.blue50,borderColor:C.blue100}}>
-      <div className="flex items-center gap-3"><Building2 size={16} style={{color:C.blue}}/>
-        <p style={{fontSize:12.5,color:"#0B4C90"}}>Viewing <strong>King Abdulaziz Medical City</strong>. {user.role==="Operations"?"All imaging modalities are in scope.":"Switch facility from Settings to compare sites."}</p></div></Card>}
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
+    {atLeast(user,"Manager")&&<Note tone="info" icon={Building2} className="mb-5">
+        Viewing <strong>King Abdulaziz Medical City</strong>. {user.role==="Operations"?"All imaging modalities are in scope.":"Switch facility from Settings to compare sites."}</Note>}
+    <Metrics className="mb-5">
       <StatCard label="Compliance" value={pct} suffix="%" tone={C.green} trend={3} sub="Inspected today" loading={loading} delay={0}/>
       <StatCard label="Downtime" value={47} suffix="h" tone={C.amber} trend={-14} sub="July to date" loading={loading} delay={45}/>
       <StatCard label="Open tickets" value={tickets.filter(t=>t.status!=="Closed").length} tone={C.red} sub="All assets" loading={loading} delay={90}/>
       <StatCard label="Mean repair" value={3} suffix=".2d" tone={C.ink} sub="Last 90 days" trend={-9} loading={loading} delay={135}/>
-    </div>
+    </Metrics>
     <div className="grid lg:grid-cols-2 gap-5 mb-5">
-      <Card className="p-5"><SubHead title="Equipment utilisation" desc="Active session hours this week"/>
+      <Card className="p-4 sm:p-5"><SubHead title="Equipment utilisation" desc="Active session hours this week"/>
         <div style={{height:250}}><ResponsiveContainer width="100%" height="100%">
           <BarChart data={UTILISATION} margin={{top:4,right:4,left:-22,bottom:0}}>
-            <CartesianGrid strokeDasharray="2 4" stroke={C.line} vertical={false}/>
-            <XAxis dataKey="name" tick={{fontSize:10,fill:C.faint,fontFamily:mono}} axisLine={false} tickLine={false}/>
-            <YAxis tick={{fontSize:10,fill:C.faint,fontFamily:mono}} axisLine={false} tickLine={false}/>
+            <CartesianGrid stroke={C.line} vertical={false}/>
+            <XAxis dataKey="name" tick={{fontSize:11.5,fill:C.muted,fontFamily:mono}} axisLine={false} tickLine={false}/>
+            <YAxis tick={{fontSize:11.5,fill:C.muted,fontFamily:mono}} axisLine={false} tickLine={false}/>
             <Tooltip content={<ChartTip unit="hours" name="Session time"/>} cursor={{fill:C.canvas}}/>
-            <Bar dataKey="hours" radius={[4,4,0,0]} animationDuration={800}>
+            <Bar dataKey="hours" radius={[2,2,0,0]} isAnimationActive={false}>
               {UTILISATION.map((d,i)=><Cell key={i} fill={d.hours>35?C.blueDeep:C.blue}/>)}</Bar>
           </BarChart></ResponsiveContainer></div></Card>
-      <Card className="p-5"><SubHead title="Inspection compliance" desc="Weekly completion rate"/>
+      <Card className="p-4 sm:p-5"><SubHead title="Inspection compliance" desc="Weekly completion rate"/>
         <div style={{height:250}}><ResponsiveContainer width="100%" height="100%">
           <LineChart data={COMPLIANCE} margin={{top:4,right:4,left:-22,bottom:0}}>
-            <CartesianGrid strokeDasharray="2 4" stroke={C.line} vertical={false}/>
-            <XAxis dataKey="week" tick={{fontSize:10,fill:C.faint,fontFamily:mono}} axisLine={false} tickLine={false}/>
-            <YAxis domain={[80,100]} tick={{fontSize:10,fill:C.faint,fontFamily:mono}} axisLine={false} tickLine={false}/>
+            <CartesianGrid stroke={C.line} vertical={false}/>
+            <XAxis dataKey="week" tick={{fontSize:11.5,fill:C.muted,fontFamily:mono}} axisLine={false} tickLine={false}/>
+            <YAxis domain={[80,100]} tick={{fontSize:11.5,fill:C.muted,fontFamily:mono}} axisLine={false} tickLine={false}/>
             <Tooltip content={<ChartTip unit="%" name="Compliance"/>} cursor={{stroke:C.lineStrong,strokeDasharray:"3 3"}}/>
-            <Line type="monotone" dataKey="pct" stroke={C.green} strokeWidth={2.5}
-              dot={{r:3,fill:C.paper,stroke:C.green,strokeWidth:2}} activeDot={{r:5,fill:C.green,stroke:C.paper,strokeWidth:2}} animationDuration={900}/>
+            <Line type="monotone" dataKey="pct" stroke={C.green} strokeWidth={2}
+              dot={{r:3,fill:C.paper,stroke:C.green,strokeWidth:2}} activeDot={{r:5,fill:C.green,stroke:C.paper,strokeWidth:2}} isAnimationActive={false}/>
           </LineChart></ResponsiveContainer></div></Card>
-      <Card className="p-5"><SubHead title="Downtime" desc="Hours out of service by month"/>
+      <Card className="p-4 sm:p-5"><SubHead title="Downtime" desc="Hours out of service by month"/>
         <div style={{height:230}}><ResponsiveContainer width="100%" height="100%">
           <AreaChart data={DOWNTIME} margin={{top:4,right:4,left:-22,bottom:0}}>
-            <defs><linearGradient id="gd" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={C.amber} stopOpacity={.28}/><stop offset="100%" stopColor={C.amber} stopOpacity={0}/></linearGradient></defs>
-            <CartesianGrid strokeDasharray="2 4" stroke={C.line} vertical={false}/>
-            <XAxis dataKey="month" tick={{fontSize:10,fill:C.faint,fontFamily:mono}} axisLine={false} tickLine={false}/>
-            <YAxis tick={{fontSize:10,fill:C.faint,fontFamily:mono}} axisLine={false} tickLine={false}/>
+            <CartesianGrid stroke={C.line} vertical={false}/>
+            <XAxis dataKey="month" tick={{fontSize:11.5,fill:C.muted,fontFamily:mono}} axisLine={false} tickLine={false}/>
+            <YAxis tick={{fontSize:11.5,fill:C.muted,fontFamily:mono}} axisLine={false} tickLine={false}/>
             <Tooltip content={<ChartTip unit="hours" name="Downtime"/>} cursor={{stroke:C.lineStrong,strokeDasharray:"3 3"}}/>
-            <Area type="monotone" dataKey="hours" stroke={C.amber} strokeWidth={2.2} fill="url(#gd)" animationDuration={900}/>
+            <Area type="monotone" dataKey="hours" stroke={C.amber} strokeWidth={2.2} fill={C.amber} fillOpacity={0.12} isAnimationActive={false}/>
           </AreaChart></ResponsiveContainer></div></Card>
-      <Card className="p-5"><SubHead title="Fleet status" desc="Current distribution across the register"/>
+      <Card className="p-4 sm:p-5"><SubHead title="Fleet status" desc="Current distribution across the register"/>
         <div className="flex items-center gap-4">
           <div style={{height:200,flex:1}}><ResponsiveContainer width="100%" height="100%">
-            <PieChart><Pie data={byStatus} dataKey="value" nameKey="name" innerRadius={52} outerRadius={80} paddingAngle={3} animationDuration={800}>
+            <PieChart><Pie data={byStatus} dataKey="value" nameKey="name" innerRadius={52} outerRadius={80} paddingAngle={1} isAnimationActive={false}>
               {byStatus.map((d,i)=><Cell key={i} fill={d.fill} stroke={C.paper} strokeWidth={2}/>)}</Pie>
               <Tooltip content={<ChartTip unit="assets"/>}/></PieChart></ResponsiveContainer></div>
           <div className="space-y-2 pr-2">{byStatus.map(d=><div key={d.name} className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full shrink-0" style={{background:d.fill}}/>
-            <span className="flex-1" style={{fontSize:12,color:C.muted}}>{d.name}</span>
-            <span style={{fontFamily:mono,fontSize:12.5,fontWeight:700,color:C.ink}}>{d.value}</span></div>)}</div>
+            <span className="w-2 h-2 shrink-0" style={{background:d.fill}}/>
+            <span className="flex-1" style={{fontSize:13,color:C.muted}}>{d.name}</span>
+            <span style={{fontFamily:mono,fontSize:13,fontWeight:600,color:C.ink}} className="tabular">{d.value}</span></div>)}</div>
         </div></Card>
     </div>
     <Card className="overflow-hidden">
       <div className="flex items-center justify-between px-5 py-4" style={{borderBottom:`1px solid ${C.line}`}}>
-        <div><h3 style={{fontSize:14.5,fontWeight:700,color:C.ink}}>Maintenance history</h3>
-          <p className="mt-0.5" style={{fontSize:12.5,color:C.muted}}>All tickets raised in the current period</p></div>
+        <div><h3 style={{fontSize:T.section,fontWeight:600,color:C.ink}}>Maintenance history</h3>
+          <p className="mt-0.5" style={{fontSize:13,color:C.muted}}>All tickets raised in the current period</p></div>
         <Button variant="secondary" size="sm" icon={Download}>CSV</Button></div>
       <DataTable rows={tickets} columns={[
         {key:"id",label:"Ticket",sortable:true,render:r=><Tag tone="blue">{r.id}</Tag>},
         {key:"equipId",label:"Asset",sortable:true,render:r=><span style={{fontWeight:500}}>{equipment.find(e=>e.id===r.equipId)?.name}</span>},
         {key:"problem",label:"Problem",sortable:true},
         {key:"priority",label:"Priority",sortable:true,render:r=><Priority value={r.priority}/>},
-        {key:"status",label:"Status",sortable:true,render:r=><span style={{color:C.muted,fontSize:12.5}}>{r.status}</span>},
+        {key:"status",label:"Status",sortable:true,render:r=><span style={{color:C.ink2,fontSize:13}}>{r.status}</span>},
         {key:"date",label:"Raised",sortable:true,render:r=><span style={{fontFamily:mono,fontSize:12.5,color:C.muted}}>{fmtShort(r.date)}</span>},
       ]}/>
     </Card>
@@ -1024,9 +1030,9 @@ function UsersPage({users,current,loading,onAdd,onUpdated}){
     <PageHead crumbs={["Administration","Users"]} eyebrow="Access control" title="Users"
       desc={`${users.length} staff with access to this facility.`}
       action={<Button size="sm" icon={Plus} onClick={onAdd}>Add user</Button>}/>
-    <div className="mb-4" style={{maxWidth:300}}>
-      <div className="relative"><Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2" style={{color:C.faint}}/>
-        <input value={q} onChange={e=>setQ(e.target.value)} placeholder="Search by name or role" style={{...inputStyle,paddingLeft:33,height:36}}/></div>
+    <div className="mb-4 w-full sm:max-w-xs">
+      <div className="relative"><Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2" style={{color:C.muted}}/>
+        <input value={q} onChange={e=>setQ(e.target.value)} aria-label="Search by name or role" placeholder="Search by name or role" style={{...inputStyle,paddingLeft:34,height:38}}/></div>
     </div>
     <Card className="overflow-hidden">
       {loading?<div className="p-6 space-y-4">{[0,1,2,3,4].map(i=><div key={i} className="flex items-center gap-3">
@@ -1034,18 +1040,18 @@ function UsersPage({users,current,loading,onAdd,onUpdated}){
         <Skeleton w={80} h={22} r={6}/></div>)}</div>
       :<DataTable rows={shown} empty={<Empty icon={UsersIcon} title="No users match" body="Try a different name or role."/>} columns={[
         {key:"name",label:"Name",sortable:true,render:u=><div className="flex items-center gap-2.5">
-          <Avatar name={u.name} size={34} tone={current&&u.id===current.id?C.blue:undefined}/>
+          <Avatar name={u.name} size={32} tone={current&&u.id===current.id?C.blue:undefined}/>
           <div><div className="flex items-center gap-1.5"><span style={{fontWeight:600}}>{u.name}</span>
-            {current&&u.id===current.id&&<span className="px-1.5 rounded" style={{background:C.blue50,color:C.blue,fontSize:10,fontWeight:700}}>You</span>}</div>
-            <div style={{fontFamily:mono,fontSize:11,color:C.faint}}>{u.id}</div></div></div>},
+            {current&&u.id===current.id&&<span className="px-1.5 rounded-sm" style={{border:`1px solid ${C.blue100}`,background:C.blue50,color:C.blueDeep,fontSize:11.5,fontWeight:600}}>You</span>}</div>
+            <div style={{fontFamily:mono,fontSize:12,color:C.faint}}>{u.id}</div></div></div>},
         {key:"badge",label:"Badge",sortable:true,render:u=><span style={{fontFamily:mono,fontSize:12.5,color:C.muted}}>{u.badge}</span>},
-        {key:"role",label:"Role",sortable:true,render:u=><span className="px-2 py-0.5 rounded" style={{background:`${roleTone[u.role]}14`,color:roleTone[u.role],fontSize:11.5,fontWeight:600}}>{u.role}</span>},
+        {key:"role",label:"Role",sortable:true,render:u=><span className="inline-flex items-center gap-1.5" style={{color:C.ink,fontSize:13,fontWeight:500}}><span className="w-2 h-2 shrink-0" style={{background:roleTone[u.role]}}/>{u.role}</span>},
         {key:"department",label:"Department",sortable:true,render:u=><span style={{color:C.muted}}>{u.department}</span>},
         {key:"shift",label:"Shift",render:u=><span style={{fontSize:12.5,color:C.muted}}>{u.shift}</span>},
-        {key:"asset_access",label:"Asset pages",render:u=>u.asset_access?<span className="inline-flex items-center gap-1" style={{fontSize:12.5,fontWeight:600,color:C.green}}><ShieldCheck size={13}/>Unlocked</span>:<span className="inline-flex items-center gap-1" style={{fontSize:12.5,color:C.faint}}><Lock size={12}/>Locked</span>},
-        {key:"status",label:"Status",render:u=>{const on=u.status==="Active";return <span className="inline-flex items-center gap-1.5" style={{color:on?C.green:C.red,fontSize:12.5,fontWeight:600}}>
-          <span className="w-1.5 h-1.5 rounded-full" style={{background:on?C.green:C.red}}/>{u.status}</span>;}},
-        {key:"act",label:"",width:40,render:u=><button type="button" aria-label={`Manage ${u.name}`} onClick={e=>{e.stopPropagation();setEditing(u);}} className="p-1.5 rounded-md hover:bg-black/5"><MoreVertical size={15} style={{color:C.muted}}/></button>},
+        {key:"asset_access",label:"Asset pages",render:u=>u.asset_access?<span className="inline-flex items-center gap-1" style={{fontSize:13,fontWeight:500,color:C.green}}><ShieldCheck size={14}/>Unlocked</span>:<span className="inline-flex items-center gap-1" style={{fontSize:13,color:C.muted}}><Lock size={13}/>Locked</span>},
+        {key:"status",label:"Status",render:u=>{const on=u.status==="Active";return <span className="inline-flex items-center gap-1.5" style={{color:C.ink,fontSize:13,fontWeight:500}}>
+          <span className="w-2 h-2" style={{background:on?C.green:C.red}}/>{u.status}</span>;}},
+        {key:"act",label:"",width:40,render:u=><button type="button" aria-label={`Manage ${u.name}`} onClick={e=>{e.stopPropagation();setEditing(u);}} className="dris-icon-btn rounded hover:bg-black/5"><MoreVertical size={15} style={{color:C.muted}}/></button>},
       ]}/>}
     </Card>
     {editing&&<UserActions target={editing} current={current} onClose={()=>setEditing(null)} onUpdated={u=>{onUpdated(u);setEditing(u);}}/>}
@@ -1056,21 +1062,21 @@ function UsersPage({users,current,loading,onAdd,onUpdated}){
 function SettingsPage({user}){
   const [notif,setNotif]=useState({inspection:true,tickets:true,ppm:true,qc:false});
   const [tab,setTab]=useState("display");
-  const Toggle=({on,onClick})=><button onClick={onClick} className="relative rounded-full shrink-0"
-    style={{width:40,height:23,background:on?C.blue:"#C3D0DE",transition:`background .24s ${EASE}`}}>
-    <span className="absolute rounded-full bg-white" style={{width:19,height:19,top:2,left:on?19:2,boxShadow:"0 1px 3px rgba(0,0,0,.25)",transition:`left .24s ${EASE}`}}/></button>;
+  const Toggle=({on,onClick,label})=><button type="button" role="switch" aria-checked={on} aria-label={label} onClick={onClick} className="relative rounded-full shrink-0"
+    style={{width:40,height:22,background:on?C.blue:C.lineStrong,transition:"background .15s"}}>
+    <span className="absolute rounded-full bg-white" style={{width:18,height:18,top:2,left:on?20:2,transition:"left .15s"}}/></button>;
   return <div>
     <PageHead crumbs={["Administration","Settings"]} eyebrow="Preferences" title="Settings" desc="Manage your profile, alerts and session rules."/>
     <div className="mb-5"><Segmented value={tab} onChange={setTab} options={[
       {value:"display",label:"Display"},{value:"profile",label:"Profile"},{value:"notifications",label:"Notifications"},{value:"sessions",label:"Sessions"},{value:"about",label:"About"}]}/></div>
     {tab==="display"&&<Preferences C={C} dark={DARK_MODE}/>}
     <div className="max-w-3xl space-y-5">
-      {tab==="profile"&&<Card className="p-5" style={{animation:`fadeRise .35s ${EASE}`}}>
-        <div className="flex items-center gap-4 mb-5 pb-5" style={{borderBottom:`1px solid ${C.line}`}}>
-          <Avatar name={user.name} size={56}/><div>
-            <div style={{fontSize:16,fontWeight:700,color:C.ink}}>{user.name}</div>
+      {tab==="profile"&&<Card className="p-5" >
+        <div className="flex flex-wrap items-center gap-4 mb-5 pb-5" style={{borderBottom:`1px solid ${C.line}`}}>
+          <Avatar name={user.name} size={48}/><div className="min-w-0">
+            <div style={{fontSize:T.section,fontWeight:600,color:C.ink}}>{user.name}</div>
             <div style={{fontSize:13,color:C.muted}}>{user.role} · {user.department}</div></div>
-          <Button variant="secondary" size="sm" className="ml-auto">Change photo</Button></div>
+          <Button variant="secondary" size="sm" className="sm:ml-auto">Change photo</Button></div>
         <div className="grid sm:grid-cols-2 gap-4">
           <Field label="Full name"><input defaultValue={user.name} style={inputStyle}/></Field>
           <Field label="Badge number"><input defaultValue={user.badge} style={{...inputStyle,fontFamily:mono}}/></Field>
@@ -1082,18 +1088,18 @@ function SettingsPage({user}){
         <div className="flex justify-end gap-2 mt-5 pt-5" style={{borderTop:`1px solid ${C.line}`}}>
           <Button variant="secondary" size="sm">Cancel</Button><Button size="sm">Save changes</Button></div>
       </Card>}
-      {tab==="notifications"&&<Card className="p-5" style={{animation:`fadeRise .35s ${EASE}`}}>
+      {tab==="notifications"&&<Card className="p-5" >
         <SubHead title="Notifications" desc="Choose what DRIS sends you."/>
         <div>{[["inspection","Inspection due","Alerts when an asset has not been inspected by the start of a shift."],
           ["tickets","Ticket updates","Status changes and comments on tickets you raised."],
           ["ppm","Planned maintenance","Reminders 14 days before a scheduled PPM."],
           ["qc","Quality control","Notices when Medical Physics schedules or completes QC."]].map(([k,t,b],i)=>
           <div key={k} className="flex items-start justify-between gap-5 py-3.5" style={{borderBottom:i<3?`1px solid ${C.line}`:"none"}}>
-            <div><div style={{fontSize:13.5,fontWeight:600,color:C.ink}}>{t}</div>
-              <div className="mt-0.5" style={{fontSize:12.5,color:C.muted,lineHeight:1.55}}>{b}</div></div>
-            <Toggle on={notif[k]} onClick={()=>setNotif({...notif,[k]:!notif[k]})}/></div>)}</div>
+            <div><div style={{fontSize:14,fontWeight:600,color:C.ink}}>{t}</div>
+              <div className="mt-0.5" style={{fontSize:13,color:C.muted,lineHeight:1.55}}>{b}</div></div>
+            <Toggle label={t} on={notif[k]} onClick={()=>setNotif({...notif,[k]:!notif[k]})}/></div>)}</div>
       </Card>}
-      {tab==="sessions"&&<Card className="p-5" style={{animation:`fadeRise .35s ${EASE}`}}>
+      {tab==="sessions"&&<Card className="p-5" >
         <SubHead title="NFC sessions" desc="Applies to every technologist in this department."/>
         <div className="grid sm:grid-cols-2 gap-4">
           <Field label="Activation window" hint="Time allowed to confirm after tapping a card."><input defaultValue="60 seconds" style={inputStyle}/></Field>
@@ -1102,15 +1108,15 @@ function SettingsPage({user}){
           <Field label="Reader mode"><select style={inputStyle}><option>NFC card + badge fallback</option><option>NFC card only</option></select></Field>
         </div>
       </Card>}
-      {tab==="about"&&<Card className="p-5" style={{animation:`fadeRise .35s ${EASE}`}}>
+      {tab==="about"&&<Card className="p-5" >
         <div className="flex items-center gap-3 mb-5 pb-5" style={{borderBottom:`1px solid ${C.line}`}}>
-          <BrandMark size={44}/><div><div style={{fontFamily:mono,fontSize:18,fontWeight:700,color:C.ink,letterSpacing:".08em"}}>DRIS</div>
+          <BrandMark size={44}/><div><div style={{fontFamily:mono,fontSize:18,fontWeight:600,color:C.ink,letterSpacing:".04em"}}>DRIS</div>
             <div style={{fontSize:12.5,color:C.muted}}>Improve Safety. Ensure Readiness.</div></div></div>
         <dl className="space-y-3">{[["System","Daily Radiology Inspection & Equipment Management System"],["Version","1.0"],
           ["Website","radvision.online"],["Facility","King Abdulaziz Medical City"],
           ["Operator","Ministry of National Guard Health Affairs"],["Support","ext. 4417 · imaging.support@ngha.med.sa"]].map(([k,v])=>
-          <div key={k} className="flex justify-between gap-6" style={{fontSize:13}}>
-            <dt style={{color:C.faint}}>{k}</dt><dd className="text-right" style={{color:C.ink,fontWeight:500}}>{v}</dd></div>)}</dl>
+          <div key={k} className="flex flex-col sm:flex-row sm:justify-between gap-0.5 sm:gap-6" style={{fontSize:14}}>
+            <dt style={{color:C.muted}}>{k}</dt><dd className="sm:text-right break-words" style={{color:C.ink,fontWeight:500}}>{v}</dd></div>)}</dl>
       </Card>}
     </div>
   </div>;
@@ -1176,7 +1182,7 @@ function InspectionModal({open,equip,user,onClose,onSubmit}){
         <div className="flex gap-2" style={{paddingLeft:34}}>
           {[["Yes",true],["No",false]].map(([label,val])=>{ const on=ans[i]===val; const good=val===true;
             return <button key={label} onClick={()=>{const n=[...ans];n[i]=val;setAns(n);}} className="flex-1 flex items-center justify-center gap-1.5 rounded-lg font-semibold"
-              style={{height:38,fontSize:13,background:on?(good?C.green50:C.red50):C.paper,color:on?(good?C.green:C.red):C.muted,border:`1.5px solid ${on?(good?C.green:C.red):C.line}`,transition:`all .2s ${EASE}`}}>
+              style={{minHeight:44,fontSize:14,background:on?(good?C.green50:C.red50):C.paper,color:on?(good?C.green:C.red):C.muted,border:`1.5px solid ${on?(good?C.green:C.red):C.line}`,transition:`all .2s ${EASE}`}}>
               {on?(good?<CheckCircle2 size={15}/>:<XCircle size={15}/>):<Circle size={15} style={{opacity:.4}}/>}{label}</button>; })}</div>
       </div>)}
       {anyNo&&<div className="p-4 rounded-xl" style={{background:C.red50,border:`1px solid #F5C6C0`,animation:`fadeRise .3s ${EASE}`}}>
