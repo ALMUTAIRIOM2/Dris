@@ -471,6 +471,7 @@ function Topbar({user,setUser,session,equipment,tickets,setPage,onEndSession,onM
     <SessionCapsule session={session} equipment={equipment} onEnd={onEndSession}/>
     <button type="button" onClick={toggleTheme} aria-label={DARK_MODE?"Switch to light mode":"Switch to dark mode"} title={DARK_MODE?"Light mode":"Dark mode"} className="p-2 rounded-lg" style={{color:C.muted}}>{DARK_MODE?<Sun size={18}/>:<Moon size={18}/>}</button>
     <Notifications user={user} equipment={equipment} tickets={tickets} onGo={setPage} colors={C}/>
+    <img src="/mngha.png" alt="MNGHA" className="hidden sm:block rounded-full shrink-0" style={{width:34,height:34,objectFit:"contain",background:"#fff",padding:2,border:`1px solid ${C.line}`}}/>
     <div className="relative">
       <button onClick={()=>setMenu(!menu)} className="flex items-center gap-2 pl-1 pr-1.5 py-1 rounded-lg"
         onMouseEnter={e=>e.currentTarget.style.background=C.sunken} onMouseLeave={e=>e.currentTarget.style.background="transparent"}>
