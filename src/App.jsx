@@ -712,7 +712,7 @@ const registerColumns=({withOperator=true,withPPM=true,actions=null}={})=>[
 
 /* ═══ DASHBOARD ═══ */
 function Dashboard({equipment,tickets,activity,user,session,onOpen,onStart,loading,setPage}){
-  const [view,setView]=useState(()=>wideScreen()?"list":"grid");
+  const [view,setView]=useState("grid");
   const s=useMemo(()=>{ const by=st=>equipment.filter(e=>e.status===st).length;
     return {total:equipment.length,available:by("Available"),inUse:by("In Use"),maintenance:by("Maintenance"),
       pending:equipment.filter(e=>e.lastInspection!==todayStr()).length,open:tickets.filter(t=>t.status!=="Closed").length,
