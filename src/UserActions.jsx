@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { api } from './api.js';
 import { Dialog } from './Leaves.jsx';
+import { DEPARTMENTS } from './departments.js';
 
 const ROLES = ['Technologist', 'Supervisor', 'Manager', 'Operations'];
 
@@ -22,7 +23,7 @@ export default function UserActions({ target, current, onClose, onUpdated }) {
       <p className="lv-hint">Username: <strong>{target.username}</strong></p>
       {field('name', 'Full name', 120)}
       <div className="lv-form-row">{field('badge', 'Badge number', 64)}{field('shift', 'Shift', 80)}</div>
-      {field('department', 'Department', 120)}
+      <label>Department<select value={form.department} onChange={e => setForm({ ...form, department: e.target.value })}>{[...(DEPARTMENTS.includes(form.department) ? [] : [form.department]), ...DEPARTMENTS].map(d => <option key={d} value={d}>{d || '—'}</option>)}</select></label>
       <label>Role<select value={form.role} disabled={self} onChange={e => setForm({ ...form, role: e.target.value })}>{ROLES.map(r => <option key={r}>{r}</option>)}</select></label>
       <label className="lv-check"><input type="checkbox" checked={form.assetAccess} onChange={e => setForm({ ...form, assetAccess: e.target.checked })}/><span>Unlock rooms, portables, daily inspection and maintenance<small style={{ display: 'block', fontWeight: 400, opacity: .7 }}>When unticked these pages show a lock for this person.</small></span></label>
       {self && <p className="lv-hint">You cannot change your own role or status.</p>}
