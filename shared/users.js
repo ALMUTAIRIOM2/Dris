@@ -8,7 +8,7 @@ export const canManageUsers = user => Boolean(user) &&
 const has = (user, names) => names.includes(String(user?.username || '').toLowerCase());
 const SUPERVISOR_UP = ['Supervisor', 'Manager', 'Operations'];
 // Rooms, portables, daily inspection and maintenance are locked to these people until NFC tags arrive.
-export const ASSET_ACCESS_USERNAMES = ['majeed', 'shahraniab', 'otibimo', 'omar', 'a.faifi', 'alanoud', 'm.aqeeli'];
+export const ASSET_ACCESS_USERNAMES = ['majeed', 'shahraniab', 'otibimo', 'omar', 'a.faifi', 'alanoud', 'm.aqeeli', 'abadi'];
 export const LOCKED_PAGES = ['portable', 'rooms', 'inspection', 'tickets'];
 export const canUseAssets = user => has(user, ASSET_ACCESS_USERNAMES);
 export const canManageTickets = user => canUseAssets(user) && (SUPERVISOR_UP.includes(user?.role) || has(user, ['omar', 'nadeem', 'a.faifi']));
