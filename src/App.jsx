@@ -414,7 +414,7 @@ function CommandPalette({open,onClose,equipment,tickets,onGo,onOpenEquip,nav}){
       <div className="py-2 overflow-y-auto" style={{maxHeight:330}}>
         {items.length===0&&<div className="px-4 py-10 text-center">
           <p style={{fontSize:13.5,color:C.ink,fontWeight:600}}>No matches</p>
-          <p className="mt-1" style={{fontSize:12.5,color:C.muted}}>Try an asset tag such as PX-03, or a ticket number.</p></div>}
+          <p className="mt-1" style={{fontSize:12.5,color:C.muted}}>Try an asset tag such as GE-03, or a ticket number.</p></div>}
         {items.map((it,i)=>{ const showHead=it.type!==lastType; lastType=it.type; const on=i===idx;
           return <React.Fragment key={i}>
             {showHead&&<div className="px-4 pt-2.5 pb-1" style={{fontSize:12,fontWeight:600,color:C.muted}}>{it.type}</div>}
@@ -716,7 +716,7 @@ function ActivityFeed({items,loading}){
 }
 
 const COMPLIANCE=[{week:"W22",pct:88},{week:"W23",pct:91},{week:"W24",pct:87},{week:"W25",pct:94},{week:"W26",pct:96},{week:"W27",pct:93},{week:"W28",pct:97},{week:"W29",pct:94}];
-const UTILISATION=[{name:"PX-02",hours:31},{name:"PX-03",hours:27},{name:"PX-05",hours:19},{name:"PX-06",hours:34},{name:"PX-08",hours:22},{name:"RM-01",hours:41},{name:"RM-02",hours:38},{name:"RM-05",hours:33}];
+const UTILISATION=[{name:"GE-02",hours:31},{name:"GE-03",hours:27},{name:"GE-05",hours:19},{name:"GE-06",hours:34},{name:"GE-08",hours:22},{name:"RM-01",hours:41},{name:"RM-02",hours:38},{name:"RM-05",hours:33}];
 const DOWNTIME=[{month:"Feb",hours:41},{month:"Mar",hours:28},{month:"Apr",hours:52},{month:"May",hours:34},{month:"Jun",hours:22},{month:"Jul",hours:47}];
 
 /* Equipment register: shared table columns (status and inspection kept separate). */
