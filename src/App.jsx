@@ -196,6 +196,20 @@ function Segmented({options,value,onChange,size="md"}){
       </button>; })}
   </div>;
 }
+/* Underline tabs for switching views inside a page; vertical on wide screens when asked. */
+function Tabs({options,value,onChange,label,vertical=false,className=""}){
+  return <div role="tablist" aria-label={label} className={`dris-tabs ${vertical?"dris-tabs-v":""} flex overflow-x-auto ${className}`}>
+    {options.map(o=>{ const on=value===o.value;
+      return <button key={o.value} role="tab" type="button" aria-selected={on} onClick={()=>onChange(o.value)} className="dris-tab whitespace-nowrap text-left"
+        style={{minHeight:44,padding:"0 14px",fontSize:14,fontWeight:on?600:500,color:on?C.ink:C.muted}}>
+        {o.label}{o.count!==undefined&&<span className="ml-1.5 tabular" style={{fontSize:12.5,fontWeight:500,color:on?C.blue:C.faint}}>{o.count}</span>}
+      </button>; })}
+  </div>;
+}
+/* Unboxed tally: figures separated by rules, sitting on the page rather than in cards. */
+function Tally({children,className=""}){
+  return <div className={`dris-tally grid grid-cols-2 lg:flex ${className}`} style={{borderTop:`1px solid ${C.line}`,borderBottom:`1px solid ${C.line}`}}>{children}</div>;
+}
 function Skeleton({w="100%",h=14,r=6,className=""}){
   return <div className={className} aria-hidden="true" style={{width:w,height:h,borderRadius:Math.min(r,3),
     background:C.sunken,animation:"pulseSoft 1.6s ease-in-out infinite"}}/>;
@@ -254,7 +268,7 @@ function Empty({icon:Icon,title,body,action}){
 /* Inline notice: plain surface with a semantic left rule (info, warning, danger, neutral). */
 function Note({tone="info",icon:Icon=Info,children,className=""}){
   const col={info:C.info,warning:C.amber,danger:C.red,neutral:C.muted}[tone]||C.info;
-  return <div role="note" className={`flex items-start gap-3 px-4 py-3 rounded ${className}`} style={{background:C.paper,border:`1px solid ${C.line}`,borderLeft:`4px solid ${col}`}}>
+  return <div role="note" className={`flex items-start gap-3 pl-3 pr-4 py-2.5 ${className}`} style={{background:C.surface2,borderLeft:`3px solid ${col}`}}>
     <Icon size={17} className="shrink-0 mt-0.5" style={{color:col}} aria-hidden="true"/>
     <div className="min-w-0 flex-1" style={{fontSize:13.5,color:C.ink2,lineHeight:1.55}}>{children}</div></div>;
 }
@@ -270,6 +284,20 @@ function PageHead({eyebrow,kicker,title,desc,action,crumbs}){
       {action}
     </div>
   </div>;
+}
+/* Unboxed page section: title, quiet description, and a rule running to the action. */
+function Section({title,desc,action,children,className="",id,rule=true}){
+  return <section className={className} aria-labelledby={id}>
+    <div className="flex flex-wrap items-end gap-x-4 gap-y-2 mb-3">
+      <div className="min-w-0"><h2 id={id} style={{fontSize:15,fontWeight:600,color:C.ink,lineHeight:1.3}}>{title}</h2>
+        {desc&&<p style={{fontSize:13,color:C.muted}}>{desc}</p>}</div>
+      {rule?<div aria-hidden="true" className="hidden sm:block flex-1 self-center" style={{height:1,background:C.line,minWidth:24}}/>:<div className="flex-1"/>}
+      {action}
+    </div>{children}</section>;
+}
+/* Register frame: a ruled table surface (navy top rule, no rounded card). */
+function Register({children,className=""}){
+  return <div className={`dris-register ${className}`} style={{background:C.paper,borderTop:`2px solid ${C.rail}`,borderBottom:`1px solid ${C.line}`,borderLeft:`1px solid ${C.line}`,borderRight:`1px solid ${C.line}`}}>{children}</div>;
 }
 function SubHead({title,desc,action}){
   return <div className="flex flex-wrap items-end justify-between gap-3 mb-3">
@@ -605,13 +633,20 @@ function LoginPage({onSignIn,onPasskey}){
 /* ═══ STAT CARD ═══ */
 /* Metric strip: one shared surface divided into cells (replaces separate floating KPI cards). */
 function Metrics({children,className="",cols="grid-cols-2 lg:grid-cols-4"}){
-  return <div className={`dris-metrics grid ${cols} ${className}`} style={{background:C.line,border:`1px solid ${C.line}`,gap:1,borderRadius:4,overflow:"hidden"}}>{children}</div>;
+  return <div className={`dris-metrics grid ${cols} ${className}`} style={{background:C.line,border:`1px solid ${C.line}`,gap:1}}>{children}</div>;
+}
+/* Metric groups sit side by side with uneven widths; each group is its own ruled block. */
+function MetricBand({groups,loading,className=""}){
+  return <div className={`flex flex-col lg:flex-row gap-3 ${className}`}>
+    {groups.map((g,gi)=><div key={gi} className="dris-band-group grid min-w-0" style={{"--n":g.length,flex:`${g.length} 1 0%`,background:C.line,gap:1,border:`1px solid ${C.line}`}}>
+      {g.map(c=><StatCard key={c.label} {...c} loading={loading}/>)}</div>)}
+  </div>;
 }
 function StatCard({label,value,suffix="",tone=C.ink,spark,trend,sub,delay=0,loading}){
   // tone marks meaning with a small square next to the label; the number itself stays neutral.
-  if(loading) return <div className="px-4 py-3.5" style={{background:C.paper}}><Skeleton w="52%" h={11}/><Skeleton w="38%" h={24} className="mt-2.5"/><Skeleton w="70%" h={10} className="mt-2.5"/></div>;
+  if(loading) return <div className="dris-stat px-4 py-3.5"><Skeleton w="52%" h={11}/><Skeleton w="38%" h={24} className="mt-2.5"/><Skeleton w="70%" h={10} className="mt-2.5"/></div>;
   const up=trend>0; const marked=tone&&tone!==C.ink;
-  return <div className="px-4 py-3.5 min-w-0" style={{background:C.paper}}>
+  return <div className="dris-stat px-4 py-3.5 min-w-0">
     <div className="flex items-center gap-1.5 truncate" style={{fontSize:T.small,fontWeight:500,color:C.ink2}}>
       {marked&&<span aria-hidden="true" style={{width:8,height:8,borderRadius:2,background:tone,flex:"none"}}/>}{label}</div>
     <div className="flex items-end justify-between mt-1.5 gap-2">
@@ -666,7 +701,7 @@ function ActivityFeed({items,loading}){
   const icons={inspection:ClipboardCheck,session:Nfc,ticket:Wrench,qc:ShieldCheck,biomed:Activity};
   const colors={inspection:C.green,session:C.blue,ticket:C.amber,qc:C.blue,biomed:C.muted};
   const bgs={inspection:C.green50,session:C.blue50,ticket:C.amber50,qc:C.blue50,biomed:C.grey50};
-  return <Card className="p-4"><SubHead title="Activity" desc="Live department feed"/>
+  return <Section rule={false} title="Activity" desc="Live department feed">
     {loading?<div className="space-y-4">{[0,1,2,3].map(i=><div key={i} className="flex gap-3">
       <Skeleton w={28} h={28} r={14}/><div className="flex-1"><Skeleton w="88%" h={11}/><Skeleton w="30%" h={9} className="mt-1.5"/></div></div>)}</div>
     :items.length===0?<Empty icon={Activity} title="No activity yet" body="Actions across the department will appear here."/>
@@ -677,7 +712,7 @@ function ActivityFeed({items,loading}){
           <span style={{fontWeight:600,color:C.ink}}>{a.who}</span> {a.what}</p>
           <span className="tabular" style={{fontSize:12.5,color:C.muted}}>{a.at}</span></div>
       </div>; })}</div>}
-  </Card>;
+  </Section>;
 }
 
 const COMPLIANCE=[{week:"W22",pct:88},{week:"W23",pct:91},{week:"W24",pct:87},{week:"W25",pct:94},{week:"W26",pct:96},{week:"W27",pct:93},{week:"W28",pct:97},{week:"W29",pct:94}];
@@ -731,48 +766,64 @@ function Dashboard({equipment,tickets,activity,user,session,onOpen,onStart,loadi
     {label:"Upcoming PPM",value:s.ppm,tone:C.ink,sub:"Next 14 days"},
     {label:"Upcoming QC",value:s.qc,tone:C.ink,sub:"Next 14 days"},
   ];
+  const faults=tickets.filter(t=>t.status!=="Closed").length;
+  const byLabel=Object.fromEntries(cards.map(c=>[c.label,c]));
+  const groups=[["Total assets","Available","In use","Maintenance"],["Pending checks","Open tickets"],["Upcoming PPM","Upcoming QC"]].map(g=>g.map(l=>byLabel[l]));
   return <div>
     <PageHead kicker={new Date().toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",year:"numeric",timeZone:"Asia/Riyadh"})} title={`${greeting()}, ${user.name.split(" ")[0]}`}
       desc={s.pending>0?`${s.pending} ${s.pending===1?"asset needs":"assets need"} a daily inspection before use.`:"Every asset has been inspected for this shift."}
       action={<div className="flex items-center gap-2"><Button variant="secondary" size="sm" icon={Download} disabled={loading} onClick={()=>window.print()}>Export</Button>
         {canInspect(user)&&<Button size="sm" icon={ClipboardCheck} onClick={()=>setPage("inspection")}>Start inspection</Button>}</div>}/>
-    <Metrics className="mb-5" cols="grid-cols-2 md:grid-cols-4 2xl:grid-cols-8">
-      {cards.map((c,i)=><StatCard key={c.label} {...c} delay={i*45} loading={loading}/>)}</Metrics>
-    {!loading&&attention.length>0&&<div role="status" className="mb-5 flex flex-wrap items-center gap-3 px-4 py-3 rounded" style={{background:C.paper,border:`1px solid ${C.line}`,borderLeft:`4px solid ${C.amber}`}}>
-        <AlertTriangle size={18} className="shrink-0" style={{color:C.amber}} aria-hidden="true"/>
-        <div className="flex-1 min-w-[200px]"><p style={{fontSize:T.body,fontWeight:600,color:C.ink}}>Needs attention before the next shift</p>
-          <p className="mt-0.5" style={{fontSize:13.5,color:C.ink2}}>{attention.slice(0,4).map(e=>e.name).join(", ")}{attention.length>4?` and ${attention.length-4} more`:""}.</p></div>
+
+    {/* Shift readiness: one ruled line across the page, read left to right. */}
+    <section aria-labelledby="dash-ready" className="dris-ready flex flex-wrap items-center gap-x-6 gap-y-3 pb-4 mb-4" style={{borderBottom:`1px solid ${C.line}`}}>
+      <div className="min-w-[150px]"><h2 id="dash-ready" style={{fontSize:15,fontWeight:600,color:C.ink}}>Shift readiness</h2>
+        <p style={{fontSize:13,color:C.muted}}>Inspection completion</p></div>
+      <div className="flex items-baseline gap-2.5 tabular"><span style={{fontSize:28,fontWeight:600,color:C.ink,lineHeight:1}}>{loading?0:compliance}%</span>
+        <span style={{fontSize:13.5,color:C.muted}}>{equipment.length-s.pending} of {equipment.length} assets</span></div>
+      <div className="flex-1 min-w-[160px]"><Progress value={loading?0:compliance} tone={compliance>=90?C.green:C.amber} height={8}/></div>
+      <dl className="flex items-stretch">
+        {[["Passed",equipment.length-s.pending,C.green],["Pending",s.pending,C.amber],["Faults",faults,C.red]].map(([l,v,col],i)=>
+          <div key={l} className="flex flex-col-reverse px-4 first:pl-0" style={{borderLeft:i?`1px solid ${C.line}`:"none"}}>
+            <dt className="flex items-center gap-1.5" style={{fontSize:12.5,color:C.muted}}><span aria-hidden="true" style={{width:7,height:7,background:col}}/>{l}</dt>
+            <dd className="tabular" style={{fontSize:18,fontWeight:600,color:C.ink,lineHeight:1.2}}>{v}</dd></div>)}</dl>
+    </section>
+
+    <MetricBand className="mb-4" loading={loading} groups={groups}/>
+
+    {!loading&&attention.length>0&&<div role="status" className="mb-6 flex flex-wrap items-center gap-x-3 gap-y-2 pl-3 pr-2 py-2" style={{background:C.amber50,borderLeft:`4px solid ${C.amber}`}}>
+        <AlertTriangle size={17} className="shrink-0" style={{color:C.amber}} aria-hidden="true"/>
+        <p className="flex-1 min-w-[200px]" style={{fontSize:13.5,color:C.ink2}}><strong style={{fontWeight:600,color:C.ink}}>Needs attention before the next shift</strong>
+          <span className="hidden sm:inline" aria-hidden="true" style={{color:C.faint}}> — </span><br className="sm:hidden"/>{attention.slice(0,4).map(e=>e.name).join(", ")}{attention.length>4?` and ${attention.length-4} more`:""}.</p>
         <Button variant="secondary" size="sm" iconRight={ChevronRight} onClick={()=>setPage("inspection")}>Review</Button></div>}
-    <div className="grid 2xl:grid-cols-[minmax(0,1fr)_340px] gap-5">
-      <div className="space-y-5 min-w-0 order-2 2xl:order-1"><div>
-        <SubHead title="Equipment register" desc="Live status across portable and fixed assets"
-          action={<Segmented size="sm" value={view} onChange={setView} options={[{value:"list",label:"List",icon:List},{value:"grid",label:"Grid",icon:LayoutGrid}]}/>}/>
+
+    <div className="grid xl:grid-cols-[minmax(0,1fr)_300px] gap-x-8 gap-y-8">
+      <Section id="dash-register" className="min-w-0" title="Equipment register" desc="Live status across portable and fixed assets"
+        action={<Segmented size="sm" value={view} onChange={setView} options={[{value:"list",label:"List",icon:List},{value:"grid",label:"Grid",icon:LayoutGrid}]}/>}>
         {loading?<div className="grid sm:grid-cols-2 gap-3">{[0,1,2,3].map(i=><Card key={i} className="p-4">
           <Skeleton w="60%" h={15}/><Skeleton w="40%" h={11} className="mt-2"/><Skeleton h={9} className="mt-4"/><Skeleton h={9} className="mt-2"/><Skeleton h={30} r={4} className="mt-4"/></Card>)}</div>
-        :view==="grid"?<div className="grid sm:grid-cols-2 gap-3">{equipment.slice(0,6).map((eq,i)=><EquipmentCard key={eq.id} eq={eq} onOpen={onOpen} onStart={onStart} canStart={!session} delay={i*45}/>)}</div>
-        :<Card className="overflow-hidden"><DataTable dense onRowClick={onOpen} rows={equipment} columns={registerColumns({actions:{onOpen,onStart,canStart:!session}})}/></Card>}
-      </div></div>
-      <div className="grid md:grid-cols-2 gap-5 content-start order-1 2xl:order-2 2xl:grid-cols-1">
-        <Card className="p-4"><SubHead title="Shift readiness" desc="Inspection completion"/>
-          <div className="flex items-baseline gap-3 mb-2.5 tabular"><span style={{fontSize:30,fontWeight:600,color:C.ink,lineHeight:1}}>{loading?0:compliance}%</span>
-            <span style={{fontSize:13.5,color:C.muted}}>{equipment.length-s.pending} of {equipment.length} assets</span></div>
-          <Progress value={loading?0:compliance} tone={compliance>=90?C.green:C.amber} height={6}/>
-          <div className="grid grid-cols-3 mt-3.5 pt-3" style={{borderTop:`1px solid ${C.line}`}}>
-            {[["Passed",equipment.length-s.pending,C.green],["Pending",s.pending,C.amber],["Faults",tickets.filter(t=>t.status!=="Closed").length,C.red]].map(([l,v,col],i)=>
-              <div key={l} className={i?"pl-3":""} style={{borderLeft:i?`1px solid ${C.line}`:"none"}}><div className="tabular" style={{fontSize:18,fontWeight:600,color:C.ink}}>{v}</div><div className="flex items-center gap-1.5" style={{fontSize:12.5,color:C.muted}}><span aria-hidden="true" style={{width:7,height:7,borderRadius:2,background:col}}/>{l}</div></div>)}</div>
-        </Card>
+        :view==="grid"?<div className="grid sm:grid-cols-2 2xl:grid-cols-3 gap-3">{equipment.slice(0,6).map((eq,i)=><EquipmentCard key={eq.id} eq={eq} onOpen={onOpen} onStart={onStart} canStart={!session} delay={i*45}/>)}</div>
+        :<Register><DataTable dense onRowClick={onOpen} rows={equipment} columns={[
+          {key:"tag",label:"Asset ID",sortable:true,width:96,render:r=><Tag>{r.tag}</Tag>},
+          {key:"name",label:"Asset",sortable:true,render:r=><span style={{fontWeight:500}}>{r.name}</span>},
+          {key:"status",label:"Status",sortable:true,render:r=><StatusBadge status={r.status}/>},
+          {key:"dept",label:"Location",sortable:true,render:r=><span style={{color:C.ink2}}>{r.dept}</span>},
+          {key:"lastInspection",label:"Checked",sortable:true,render:r=><InspectionCell date={r.lastInspection}/>},
+        ]}/></Register>}
+      </Section>
+      <aside className="dris-aside space-y-7 xl:pl-8 min-w-0" style={{borderLeft:"none"}} aria-label="Department summary">
         <LeaveCountdown user={user}/>
         <ActivityFeed items={activity} loading={loading}/>
-        <Card className="p-4"><SubHead title="Compliance trend" desc="Last 8 weeks"/>
-          <div style={{height:160}}><ResponsiveContainer width="100%" height="100%">
+        <Section rule={false} title="Compliance trend" desc="Last 8 weeks">
+          <div style={{height:150}}><ResponsiveContainer width="100%" height="100%">
             <AreaChart data={COMPLIANCE} margin={{top:4,right:14,left:-26,bottom:0}}>
               <CartesianGrid stroke={C.line} vertical={false}/>
-              <XAxis dataKey="week" interval={0} tick={{fontSize:11,fill:C.muted}} axisLine={false} tickLine={false}/>
+              <XAxis dataKey="week" interval={0} tick={{fontSize:11,fill:C.muted}} axisLine={{stroke:C.lineStrong}} tickLine={false}/>
               <YAxis domain={[80,100]} ticks={[80,85,90,95,100]} interval={0} tick={{fontSize:11,fill:C.muted}} axisLine={false} tickLine={false}/>
               <Tooltip content={<ChartTip unit="%" name="Inspection compliance"/>} cursor={{stroke:C.lineStrong}}/>
               <Area type="linear" dataKey="pct" stroke={C.blue} strokeWidth={1.8} fill={C.blue50} isAnimationActive={false}/>
-            </AreaChart></ResponsiveContainer></div></Card>
-      </div>
+            </AreaChart></ResponsiveContainer></div></Section>
+      </aside>
     </div>
   </div>;
 }
@@ -789,7 +840,7 @@ function EquipmentPage({kind,equipment,session,onOpen,onStart,loading}){
       eyebrow={kind==="Portable"?"Mobile fleet":"Fixed installations"} title={kind==="Portable"?"Portable X-Ray machines":"X-Ray rooms"}
       desc={`${list.length} registered assets · ${list.filter(e=>e.status==="Available").length} available now`}
       action={<Button variant="secondary" size="sm" icon={Download} disabled={loading} onClick={()=>window.print()}>Export register</Button>}/>
-    <div className="dris-toolbar flex flex-wrap items-center gap-2 mb-4 p-2 rounded" style={{background:C.paper,border:`1px solid ${C.line}`}}>
+    <div className="dris-toolbar flex flex-wrap items-center gap-2 mb-3">
       <label className="relative flex-1 min-w-[200px]" style={{maxWidth:320}}><span className="sr-only">Filter equipment</span><Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2" style={{color:C.muted}}/>
         <input value={q} onChange={e=>setQ(e.target.value)} placeholder="Filter by name, tag or ward" style={{...inputStyle,paddingLeft:34}}/></label>
       <div className="overflow-x-auto max-w-full"><Segmented options={opts} value={filter} onChange={setFilter} size="sm"/></div>
@@ -801,7 +852,7 @@ function EquipmentPage({kind,equipment,session,onOpen,onStart,loading}){
       body={`No ${kind.toLowerCase()} assets match your current search and status filter.`}
       action={<Button variant="secondary" size="sm" onClick={()=>{setFilter("All");setQ("");}}>Clear filters</Button>}/></Card>
     :view==="grid"?<div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-3">{shown.map((eq,i)=><EquipmentCard key={eq.id} eq={eq} onOpen={onOpen} onStart={onStart} canStart={!session} delay={i*40}/>)}</div>
-    :<Card className="overflow-hidden"><DataTable onRowClick={onOpen} rows={shown} columns={registerColumns({actions:{onOpen,onStart,canStart:!session}})}/></Card>}
+    :<Register><DataTable onRowClick={onOpen} rows={shown} columns={registerColumns({actions:{onOpen,onStart,canStart:!session}})}/></Register>}
   </div>;
 }
 
@@ -819,25 +870,25 @@ function InspectionPage({equipment,inspections,user,onInspect,loading}){
       action={onInspect&&due.length>0&&<Button size="sm" icon={ClipboardCheck} onClick={()=>onInspect(due[0])}>Inspect next asset</Button>}/>
 
     {/* PART 2 FIX — visible role scope banner */}
-    <Note className="mb-4" tone={canSeeAll?"info":"neutral"} icon={canSeeAll?ShieldCheck:Info}>
+    <Note className="mb-5" tone={canSeeAll?"info":"neutral"} icon={canSeeAll?ShieldCheck:Info}>
           {canSeeAll
             ? <>As a <strong>{user.role}</strong> you can see reports from <strong>every technologist</strong> in the department.</>
             : <>As a <strong>Technologist</strong> you see the reports you submitted. Supervisors can see all reports.</>}
     </Note>
 
-    <Metrics className="mb-5">
+    <Tally className="mb-6">
       <StatCard label="Due today" value={due.length} tone={C.amber} sub="Not yet checked" loading={loading} delay={0}/>
       <StatCard label="Completed" value={done.length} tone={C.green} sub="Signed off" trend={18} loading={loading} delay={45}/>
       <StatCard label="Reported faults" value={flagged.length} tone={C.red} sub="Awaiting review" loading={loading} delay={90}/>
       <StatCard label="Compliance" value={pct} suffix="%" tone={pct>=90?C.green:C.amber} sub="This shift" loading={loading} delay={135}/>
-    </Metrics>
-    <div className="mb-4 overflow-x-auto"><Segmented value={tab} onChange={setTab} options={[
+    </Tally>
+    <Tabs className="mb-0" label="Inspection lists" value={tab} onChange={setTab} options={[
       {value:"due",label:"Due",count:due.length},{value:"done",label:"Completed",count:done.length},
-      {value:"flagged",label:"Reported faults",count:flagged.length}]}/></div>
+      {value:"flagged",label:"Reported faults",count:flagged.length}]}/>
 
     {tab==="due"&&(due.length===0
-      ?<Card><Empty icon={CheckCircle2} title="Every asset has been inspected" body="The full register is signed off for this shift."/></Card>
-      :<Card className="overflow-hidden"><ul aria-label="Assets due for inspection">
+      ?<Register><Empty icon={CheckCircle2} title="Every asset has been inspected" body="The full register is signed off for this shift."/></Register>
+      :<Register><ul aria-label="Assets due for inspection">
         {due.map((eq,i)=><li key={eq.id} className="dris-worklist-row flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3" style={{borderTop:i?`1px solid ${C.line}`:"none"}}>
           <Timer size={17} className="shrink-0" style={{color:C.amber}} aria-hidden="true"/>
           <div className="min-w-0 flex-1" style={{flexBasis:220}}>
@@ -846,9 +897,9 @@ function InspectionPage({equipment,inspections,user,onInspect,loading}){
           <div style={{minWidth:110}}><StatusBadge status={eq.status}/></div>
           {onInspect&&<Button size="sm" icon={ClipboardCheck} className="dris-worklist-action" onClick={()=>onInspect(eq)}>Start inspection</Button>}
         </li>)}
-      </ul></Card>)}
+      </ul></Register>)}
 
-    {tab==="done"&&<Card className="overflow-hidden"><DataTable rows={done} columns={[
+    {tab==="done"&&<Register><DataTable rows={done} columns={[
       {key:"name",label:"Asset",sortable:true,render:r=><div className="flex items-center gap-2"><Tag>{r.tag}</Tag><span style={{fontWeight:500}}>{r.name}</span></div>},
       {key:"dept",label:"Location",sortable:true,render:r=><span style={{color:C.ink2}}>{r.dept}</span>},
       {key:"by",label:"Inspected by",render:r=>{const rec=inspections.filter(i=>i.equipId===r.id).slice(-1)[0];const nm=rec?.by||user.name;
@@ -857,12 +908,12 @@ function InspectionPage({equipment,inspections,user,onInspect,loading}){
         return pass?<span className="inline-flex items-center gap-1.5" style={{color:C.green,fontWeight:500}}><CheckCircle2 size={15}/> All checks passed</span>
           :<span className="inline-flex items-center gap-1.5" style={{color:C.red,fontWeight:500}}><XCircle size={15}/> Fault reported</span>;}},
       {key:"date",label:"Date",render:()=><span className="tabular" style={{color:C.ink2}}>{fmtShort(todayStr())}</span>},
-    ]}/></Card>}
+    ]}/></Register>}
 
-    {tab==="flagged"&&<div className="space-y-3">
-      {flagged.length===0&&<Card><Empty icon={ShieldCheck} title="No faults reported" body="Every completed inspection passed all three checks."/></Card>}
+    {tab==="flagged"&&<Register>
+      {flagged.length===0&&<Empty icon={ShieldCheck} title="No faults reported" body="Every completed inspection passed all three checks."/>}
       {flagged.map((i,idx)=>{ const eq=equipment.find(e=>e.id===i.equipId); const qs=eq?.kind==="Portable"?PORTABLE_Q:ROOM_Q;
-        return <Card key={i.id} className="p-4" style={{borderLeft:`4px solid ${C.red}`}}>
+        return <article key={i.id} className="p-4" style={{borderTop:idx?`1px solid ${C.line}`:"none",boxShadow:`inset 3px 0 0 ${C.red}`}}>
           <div className="flex flex-wrap items-start justify-between gap-3 mb-3">
             <div className="flex items-start gap-3">
               <AlertTriangle size={18} className="shrink-0 mt-0.5" style={{color:C.red}} aria-hidden="true"/>
@@ -875,8 +926,8 @@ function InspectionPage({equipment,inspections,user,onInspect,loading}){
               <span style={{color:a?C.muted:C.ink,fontWeight:a?400:600}}>{qs[ix]}</span></div>)}</div>
           {i.comment&&<div className="flex gap-2 p-3 rounded" style={{background:C.surface2,border:`1px solid ${C.line}`}}>
             <MessageSquare size={14} style={{color:C.muted}} className="mt-0.5 shrink-0"/><p style={{fontSize:13.5,color:C.ink2,lineHeight:1.55}}>{i.comment}</p></div>}
-        </Card>; })}
-    </div>}
+        </article>; })}
+    </Register>}
   </div>;
 }
 
@@ -893,13 +944,13 @@ function TicketsPage({tickets,equipment,user,onCreate,onComment,onPhoto,loading}
       action={canCreate?<Button size="sm" icon={Plus} onClick={onCreate}>New ticket</Button>
         :<span className="flex items-center gap-1.5 px-3 rounded" style={{minHeight:34,border:`1px solid ${C.line}`,fontSize:13,color:C.muted}}><Lock size={13}/> Supervisors raise tickets</span>}/>
     {!canCreate&&<Note className="mb-4">Report faults through the daily inspection. A supervisor reviews every failed check and raises the maintenance ticket from there.</Note>}
-    <div className="mb-4 overflow-x-auto"><Segmented value={tab} onChange={setTab} options={[
+    <Tabs className="mb-0" label="Ticket filter" value={tab} onChange={setTab} options={[
       {value:"All",label:"All",count:tickets.length},{value:"Active",label:"Active",count:tickets.filter(t=>t.status!=="Closed").length},
-      {value:"Closed",label:"Closed",count:tickets.filter(t=>t.status==="Closed").length}]}/></div>
-    <div className="grid lg:grid-cols-5 gap-5">
-      <div className="lg:col-span-3 min-w-0">
+      {value:"Closed",label:"Closed",count:tickets.filter(t=>t.status==="Closed").length}]}/>
+    <div className="grid lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] gap-y-6">
+      <div className="min-w-0">
         {loading?<Card>{[0,1,2].map(i=><div key={i} className="p-4" style={{borderTop:i?`1px solid ${C.line}`:"none"}}><Skeleton w="30%" h={11}/><Skeleton w="70%" h={15} className="mt-2.5"/><Skeleton h={10} className="mt-3"/></div>)}</Card>
-        :<Card className="overflow-hidden"><ul aria-label="Maintenance tickets">{shown.map((t,i)=>{ const eq=equipment.find(e=>e.id===t.equipId); const on=sel?.id===t.id;
+        :<Register><ul aria-label="Maintenance tickets">{shown.map((t,i)=>{ const eq=equipment.find(e=>e.id===t.equipId); const on=sel?.id===t.id;
           return <li key={t.id}><button type="button" aria-pressed={on} className="w-full text-left p-4 block" style={{borderTop:i?`1px solid ${C.line}`:"none",background:on?C.blue50:"transparent",boxShadow:on?`inset 3px 0 0 ${C.blue}`:"none"}} onClick={()=>setSel(t)}>
             <div className="flex items-start justify-between gap-3 mb-1.5">
               <div className="min-w-0 flex-1"><div className="flex items-center gap-3 flex-wrap mb-1"><Tag tone="blue">{t.id}</Tag><Priority value={t.priority}/></div>
@@ -911,10 +962,10 @@ function TicketsPage({tickets,equipment,user,onCreate,onComment,onPhoto,loading}
             {(t.comments.length>0||t.photos?.length>0)&&<div className="flex items-center gap-4 mt-2" style={{fontSize:12.5,color:C.muted}}>
               {t.comments.length>0&&<span className="flex items-center gap-1.5"><MessageSquare size={13}/> {t.comments.length} {t.comments.length===1?"comment":"comments"}</span>}
               {t.photos?.length>0&&<span className="flex items-center gap-1.5"><Camera size={13}/> {t.photos.length} {t.photos.length===1?"photo":"photos"}</span>}</div>}
-          </button></li>; })}</ul></Card>}
+          </button></li>; })}</ul></Register>}
       </div>
-      <div className="lg:col-span-2">
-        {sel?<Card className="p-5 lg:sticky lg:top-4">
+      <div className="min-w-0 lg:pl-6">
+        {sel?<div className="dris-pane lg:sticky lg:top-4 pt-4" style={{borderTop:`2px solid ${C.rail}`}}>
           <div className="flex items-center justify-between mb-2"><Tag tone="blue">{sel.id}</Tag>
             <button onClick={()=>setSel(null)} aria-label="Close ticket" className="dris-icon-btn rounded -mr-2" style={{color:C.muted}}><X size={17}/></button></div>
           <h3 style={{fontSize:17,fontWeight:600,color:C.ink}}>{sel.problem}</h3>
@@ -935,8 +986,8 @@ function TicketsPage({tickets,equipment,user,onCreate,onComment,onPhoto,loading}
             <input value={draft} onChange={e=>setDraft(e.target.value)} placeholder="Add a comment" aria-label="Add a comment" style={inputStyle}/>
             <Button size="sm" icon={Send} disabled={!draft.trim()} onClick={()=>{onComment(sel.id,draft);setSel({...sel,comments:[...sel.comments,{by:user.name,at:"now",text:draft}]});setDraft("");}}/>
           </div>:<p style={{fontSize:13,color:C.muted}}>Comments are restricted to supervisors and above.</p>}
-        </Card>
-        :<Card><Empty icon={FileText} title="Select a ticket" body="Choose a ticket to read the full description, repair history and comments."/></Card>}
+        </div>
+        :<div className="pt-2" style={{borderTop:`2px solid ${C.line}`}}><Empty icon={FileText} title="Select a ticket" body="Choose a ticket to read the full description, repair history and comments."/></div>}
       </div>
     </div>
   </div>;
@@ -956,14 +1007,14 @@ function ReportsPage({equipment,tickets,user,loading}){
         <Button variant="secondary" size="sm" icon={Download} onClick={()=>window.print()}>Export PDF</Button></div>}/>
     {atLeast(user,"Manager")&&<Note tone="info" icon={Building2} className="mb-5">
         Viewing <strong>King Abdulaziz Medical City</strong>. {user.role==="Operations"?"All imaging modalities are in scope.":"Switch facility from Settings to compare sites."}</Note>}
-    <Metrics className="mb-5">
+    <Tally className="mb-6">
       <StatCard label="Compliance" value={pct} suffix="%" tone={C.green} trend={3} sub="Inspected today" loading={loading} delay={0}/>
       <StatCard label="Downtime" value={47} suffix="h" tone={C.amber} trend={-14} sub="July to date" loading={loading} delay={45}/>
       <StatCard label="Open tickets" value={tickets.filter(t=>t.status!=="Closed").length} tone={C.red} sub="All assets" loading={loading} delay={90}/>
       <StatCard label="Mean repair" value={3} suffix=".2d" tone={C.ink} sub="Last 90 days" trend={-9} loading={loading} delay={135}/>
-    </Metrics>
-    <div className="grid lg:grid-cols-2 gap-5 mb-5">
-      <Card className="p-4 sm:p-5"><SubHead title="Equipment utilisation" desc="Active session hours this week"/>
+    </Tally>
+    <div className="dris-sheet grid lg:grid-cols-2 mb-8">
+      <div className="dris-sheet-cell"><SubHead title="Equipment utilisation" desc="Active session hours this week"/>
         <div style={{height:250}}><ResponsiveContainer width="100%" height="100%">
           <BarChart data={UTILISATION} margin={{top:4,right:4,left:-22,bottom:0}}>
             <CartesianGrid stroke={C.line} vertical={false}/>
@@ -972,8 +1023,8 @@ function ReportsPage({equipment,tickets,user,loading}){
             <Tooltip content={<ChartTip unit="hours" name="Session time"/>} cursor={{fill:C.canvas}}/>
             <Bar dataKey="hours" radius={[2,2,0,0]} isAnimationActive={false}>
               {UTILISATION.map((d,i)=><Cell key={i} fill={d.hours>35?C.blueDeep:C.blue}/>)}</Bar>
-          </BarChart></ResponsiveContainer></div></Card>
-      <Card className="p-4 sm:p-5"><SubHead title="Inspection compliance" desc="Weekly completion rate"/>
+          </BarChart></ResponsiveContainer></div></div>
+      <div className="dris-sheet-cell"><SubHead title="Inspection compliance" desc="Weekly completion rate"/>
         <div style={{height:250}}><ResponsiveContainer width="100%" height="100%">
           <LineChart data={COMPLIANCE} margin={{top:4,right:4,left:-22,bottom:0}}>
             <CartesianGrid stroke={C.line} vertical={false}/>
@@ -982,8 +1033,8 @@ function ReportsPage({equipment,tickets,user,loading}){
             <Tooltip content={<ChartTip unit="%" name="Compliance"/>} cursor={{stroke:C.lineStrong,strokeDasharray:"3 3"}}/>
             <Line type="monotone" dataKey="pct" stroke={C.green} strokeWidth={2}
               dot={{r:3,fill:C.paper,stroke:C.green,strokeWidth:2}} activeDot={{r:5,fill:C.green,stroke:C.paper,strokeWidth:2}} isAnimationActive={false}/>
-          </LineChart></ResponsiveContainer></div></Card>
-      <Card className="p-4 sm:p-5"><SubHead title="Downtime" desc="Hours out of service by month"/>
+          </LineChart></ResponsiveContainer></div></div>
+      <div className="dris-sheet-cell"><SubHead title="Downtime" desc="Hours out of service by month"/>
         <div style={{height:230}}><ResponsiveContainer width="100%" height="100%">
           <AreaChart data={DOWNTIME} margin={{top:4,right:4,left:-22,bottom:0}}>
             <CartesianGrid stroke={C.line} vertical={false}/>
@@ -991,8 +1042,8 @@ function ReportsPage({equipment,tickets,user,loading}){
             <YAxis tick={{fontSize:11.5,fill:C.muted,fontFamily:mono}} axisLine={false} tickLine={false}/>
             <Tooltip content={<ChartTip unit="hours" name="Downtime"/>} cursor={{stroke:C.lineStrong,strokeDasharray:"3 3"}}/>
             <Area type="monotone" dataKey="hours" stroke={C.amber} strokeWidth={2.2} fill={C.amber} fillOpacity={0.12} isAnimationActive={false}/>
-          </AreaChart></ResponsiveContainer></div></Card>
-      <Card className="p-4 sm:p-5"><SubHead title="Fleet status" desc="Current distribution across the register"/>
+          </AreaChart></ResponsiveContainer></div></div>
+      <div className="dris-sheet-cell"><SubHead title="Fleet status" desc="Current distribution across the register"/>
         <div className="flex items-center gap-4">
           <div style={{height:200,flex:1}}><ResponsiveContainer width="100%" height="100%">
             <PieChart><Pie data={byStatus} dataKey="value" nameKey="name" innerRadius={52} outerRadius={80} paddingAngle={1} isAnimationActive={false}>
@@ -1002,13 +1053,10 @@ function ReportsPage({equipment,tickets,user,loading}){
             <span className="w-2 h-2 shrink-0" style={{background:d.fill}}/>
             <span className="flex-1" style={{fontSize:13,color:C.muted}}>{d.name}</span>
             <span style={{fontFamily:mono,fontSize:13,fontWeight:600,color:C.ink}} className="tabular">{d.value}</span></div>)}</div>
-        </div></Card>
+        </div></div>
     </div>
-    <Card className="overflow-hidden">
-      <div className="flex items-center justify-between px-5 py-4" style={{borderBottom:`1px solid ${C.line}`}}>
-        <div><h3 style={{fontSize:T.section,fontWeight:600,color:C.ink}}>Maintenance history</h3>
-          <p className="mt-0.5" style={{fontSize:13,color:C.muted}}>All tickets raised in the current period</p></div>
-        <Button variant="secondary" size="sm" icon={Download}>CSV</Button></div>
+    <Section id="rep-history" title="Maintenance history" desc="All tickets raised in the current period"
+      action={<Button variant="secondary" size="sm" icon={Download}>CSV</Button>}><Register>
       <DataTable rows={tickets} columns={[
         {key:"id",label:"Ticket",sortable:true,render:r=><Tag tone="blue">{r.id}</Tag>},
         {key:"equipId",label:"Asset",sortable:true,render:r=><span style={{fontWeight:500}}>{equipment.find(e=>e.id===r.equipId)?.name}</span>},
@@ -1017,7 +1065,7 @@ function ReportsPage({equipment,tickets,user,loading}){
         {key:"status",label:"Status",sortable:true,render:r=><span style={{color:C.ink2,fontSize:13}}>{r.status}</span>},
         {key:"date",label:"Raised",sortable:true,render:r=><span style={{fontFamily:mono,fontSize:12.5,color:C.muted}}>{fmtShort(r.date)}</span>},
       ]}/>
-    </Card>
+    </Register></Section>
   </div>;
 }
 
@@ -1030,11 +1078,11 @@ function UsersPage({users,current,loading,onAdd,onUpdated}){
     <PageHead crumbs={["Administration","Users"]} eyebrow="Access control" title="Users"
       desc={`${users.length} staff with access to this facility.`}
       action={<Button size="sm" icon={Plus} onClick={onAdd}>Add user</Button>}/>
-    <div className="mb-4 w-full sm:max-w-xs">
+    <div className="mb-3 w-full sm:max-w-xs">
       <div className="relative"><Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2" style={{color:C.muted}}/>
         <input value={q} onChange={e=>setQ(e.target.value)} aria-label="Search by name or role" placeholder="Search by name or role" style={{...inputStyle,paddingLeft:34,height:38}}/></div>
     </div>
-    <Card className="overflow-hidden">
+    <Register>
       {loading?<div className="p-6 space-y-4">{[0,1,2,3,4].map(i=><div key={i} className="flex items-center gap-3">
         <Skeleton w={38} h={38} r={19}/><div className="flex-1"><Skeleton w="40%" h={13}/><Skeleton w="25%" h={10} className="mt-1.5"/></div>
         <Skeleton w={80} h={22} r={6}/></div>)}</div>
@@ -1053,7 +1101,7 @@ function UsersPage({users,current,loading,onAdd,onUpdated}){
           <span className="w-2 h-2" style={{background:on?C.green:C.red}}/>{u.status}</span>;}},
         {key:"act",label:"",width:40,render:u=><button type="button" aria-label={`Manage ${u.name}`} onClick={e=>{e.stopPropagation();setEditing(u);}} className="dris-icon-btn rounded hover:bg-black/5"><MoreVertical size={15} style={{color:C.muted}}/></button>},
       ]}/>}
-    </Card>
+    </Register>
     {editing&&<UserActions target={editing} current={current} onClose={()=>setEditing(null)} onUpdated={u=>{onUpdated(u);setEditing(u);}}/>}
   </div>;
 }
@@ -1067,11 +1115,13 @@ function SettingsPage({user}){
     <span className="absolute rounded-full bg-white" style={{width:18,height:18,top:2,left:on?20:2,transition:"left .15s"}}/></button>;
   return <div>
     <PageHead crumbs={["Administration","Settings"]} eyebrow="Preferences" title="Settings" desc="Manage your profile, alerts and session rules."/>
-    <div className="mb-5"><Segmented value={tab} onChange={setTab} options={[
-      {value:"display",label:"Display"},{value:"profile",label:"Profile"},{value:"notifications",label:"Notifications"},{value:"sessions",label:"Sessions"},{value:"about",label:"About"}]}/></div>
+    <div className="grid lg:grid-cols-[200px_minmax(0,1fr)] gap-x-8 gap-y-5">
+    <Tabs vertical label="Settings sections" value={tab} onChange={setTab} options={[
+      {value:"display",label:"Display"},{value:"profile",label:"Profile"},{value:"notifications",label:"Notifications"},{value:"sessions",label:"Sessions"},{value:"about",label:"About"}]}/>
+    <div className="min-w-0">
     {tab==="display"&&<Preferences C={C} dark={DARK_MODE}/>}
     <div className="max-w-3xl space-y-5">
-      {tab==="profile"&&<Card className="p-5" >
+      {tab==="profile"&&<div className="dris-form">
         <div className="flex flex-wrap items-center gap-4 mb-5 pb-5" style={{borderBottom:`1px solid ${C.line}`}}>
           <Avatar name={user.name} size={48}/><div className="min-w-0">
             <div style={{fontSize:T.section,fontWeight:600,color:C.ink}}>{user.name}</div>
@@ -1087,8 +1137,8 @@ function SettingsPage({user}){
         </div>
         <div className="flex justify-end gap-2 mt-5 pt-5" style={{borderTop:`1px solid ${C.line}`}}>
           <Button variant="secondary" size="sm">Cancel</Button><Button size="sm">Save changes</Button></div>
-      </Card>}
-      {tab==="notifications"&&<Card className="p-5" >
+      </div>}
+      {tab==="notifications"&&<div className="dris-form">
         <SubHead title="Notifications" desc="Choose what DRIS sends you."/>
         <div>{[["inspection","Inspection due","Alerts when an asset has not been inspected by the start of a shift."],
           ["tickets","Ticket updates","Status changes and comments on tickets you raised."],
@@ -1098,8 +1148,8 @@ function SettingsPage({user}){
             <div><div style={{fontSize:14,fontWeight:600,color:C.ink}}>{t}</div>
               <div className="mt-0.5" style={{fontSize:13,color:C.muted,lineHeight:1.55}}>{b}</div></div>
             <Toggle label={t} on={notif[k]} onClick={()=>setNotif({...notif,[k]:!notif[k]})}/></div>)}</div>
-      </Card>}
-      {tab==="sessions"&&<Card className="p-5" >
+      </div>}
+      {tab==="sessions"&&<div className="dris-form">
         <SubHead title="NFC sessions" desc="Applies to every technologist in this department."/>
         <div className="grid sm:grid-cols-2 gap-4">
           <Field label="Activation window" hint="Time allowed to confirm after tapping a card."><input defaultValue="60 seconds" style={inputStyle}/></Field>
@@ -1107,8 +1157,8 @@ function SettingsPage({user}){
           <Field label="Auto end after" hint="Idle sessions close automatically."><input defaultValue="4 hours" style={inputStyle}/></Field>
           <Field label="Reader mode"><select style={inputStyle}><option>NFC card + badge fallback</option><option>NFC card only</option></select></Field>
         </div>
-      </Card>}
-      {tab==="about"&&<Card className="p-5" >
+      </div>}
+      {tab==="about"&&<div className="dris-form">
         <div className="flex items-center gap-3 mb-5 pb-5" style={{borderBottom:`1px solid ${C.line}`}}>
           <BrandMark size={44}/><div><div style={{fontFamily:mono,fontSize:18,fontWeight:600,color:C.ink,letterSpacing:".04em"}}>DRIS</div>
             <div style={{fontSize:12.5,color:C.muted}}>Improve Safety. Ensure Readiness.</div></div></div>
@@ -1117,8 +1167,9 @@ function SettingsPage({user}){
           ["Operator","Ministry of National Guard Health Affairs"],["Support","ext. 4417 · imaging.support@ngha.med.sa"]].map(([k,v])=>
           <div key={k} className="flex flex-col sm:flex-row sm:justify-between gap-0.5 sm:gap-6" style={{fontSize:14}}>
             <dt style={{color:C.muted}}>{k}</dt><dd className="sm:text-right break-words" style={{color:C.ink,fontWeight:500}}>{v}</dd></div>)}</dl>
-      </Card>}
+      </div>}
     </div>
+    </div></div>
   </div>;
 }
 

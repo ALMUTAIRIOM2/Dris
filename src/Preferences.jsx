@@ -7,23 +7,24 @@ const SIZES = [['small', 'Small', 13], ['normal', 'Normal', 15], ['large', 'Larg
 const ACCENT_NAMES = { blue: 'Blue', purple: 'Purple', teal: 'Teal', rose: 'Rose' };
 
 function Section({ C, icon: Icon, title, desc, children }) {
-  return <div className="rounded-xl p-5" style={{ background: C.paper, border: `1px solid ${C.line}` }}>
-    <div className="flex items-start gap-3 mb-4"><div className="rounded-lg flex items-center justify-center shrink-0" style={{ width: 34, height: 34, background: C.blue50, color: C.blue }}><Icon size={17}/></div>
-      <div><div style={{ fontSize: 14.5, fontWeight: 700, color: C.ink }}>{title}</div><div style={{ fontSize: 12.5, color: C.muted, lineHeight: 1.5 }}>{desc}</div></div></div>
-    {children}</div>;
+  // Settings row: label column on the left, controls on the right; rows separated by rules.
+  return <section className="dris-pref grid md:grid-cols-[minmax(0,260px)_minmax(0,1fr)] gap-x-8 gap-y-3 py-5" style={{ borderTop: `1px solid ${C.line}` }}>
+    <div className="flex items-start gap-2.5"><Icon size={17} className="shrink-0 mt-0.5" style={{ color: C.muted }} aria-hidden="true"/>
+      <div><h2 style={{ fontSize: 15, fontWeight: 600, color: C.ink }}>{title}</h2><p style={{ fontSize: 13, color: C.muted, lineHeight: 1.5 }}>{desc}</p></div></div>
+    <div className="min-w-0">{children}</div></section>;
 }
-const Choice = ({ C, on, onClick, children }) => <button type="button" onClick={onClick} aria-pressed={on} className="rounded-lg flex items-center justify-center gap-2 font-semibold"
-  style={{ minHeight: 44, padding: '8px 12px', fontSize: 13, background: on ? C.blue50 : C.paper, color: on ? C.blue : C.ink2, border: `1.5px solid ${on ? C.blue : C.line}` }}>{children}</button>;
+const Choice = ({ C, on, onClick, children }) => <button type="button" onClick={onClick} aria-pressed={on} className="rounded flex items-center justify-center gap-2"
+  style={{ minHeight: 44, padding: '8px 12px', fontSize: 14, fontWeight: on ? 600 : 500, background: on ? C.blue50 : C.paper, color: on ? C.blueDeep : C.ink2, border: `1px solid ${on ? C.blue : C.lineStrong}`, boxShadow: on ? `inset 0 -2px 0 ${C.blue}` : 'none' }}>{children}</button>;
 
 export default function Preferences({ C, dark }) {
   const [keys, setKeys] = useState(null), [push, setPush] = useState('…'), [busy, setBusy] = useState(''), [msg, setMsg] = useState(null);
   const loadKeys = () => api.passkey({ action: 'list' }).then(r => { setKeys(r.passkeys); if (r.passkeys.some(k => k.device === deviceName())) markPasskey(true); }).catch(() => setKeys([]));
   useEffect(() => { loadKeys(); pushState().then(setPush).catch(() => setPush('unsupported')); }, []);
   const run = async (name, fn, ok) => { setBusy(name); setMsg(null); try { await fn(); setMsg({ ok: true, text: ok }); } catch (e) { setMsg({ ok: false, text: e.message }); } finally { setBusy(''); } };
-  const btn = (primary) => ({ minHeight: 40, padding: '8px 14px', fontSize: 13, fontWeight: 600, borderRadius: 8, background: primary ? C.blue : C.paper, color: primary ? '#fff' : C.ink2, border: `1px solid ${primary ? C.blue : C.line}` });
+  const btn = (primary) => ({ minHeight: 40, padding: '8px 14px', fontSize: 14, fontWeight: 500, borderRadius: 4, background: primary ? C.blue : C.paper, color: primary ? '#fff' : C.ink2, border: `1px solid ${primary ? C.blue : C.lineStrong}` });
   const needsInstall = isIos() && !isStandalone();
-  return <div className="max-w-3xl space-y-4">
-    {msg && <div role="status" className="rounded-lg px-4 py-3" style={{ fontSize: 13, background: msg.ok ? C.green50 : C.red50, color: msg.ok ? C.green : C.red }}>{msg.text}</div>}
+  return <div className="max-w-4xl" style={{ borderBottom: `1px solid ${C.line}` }}>
+    {msg && <div role="status" className="px-4 py-3 mb-4" style={{ fontSize: 14, background: msg.ok ? C.green50 : C.red50, color: msg.ok ? C.green : C.red, borderLeft: `3px solid ${msg.ok ? C.green : C.red}` }}>{msg.text}</div>}
 
     <Section C={C} icon={dark ? Moon : Sun} title="Theme" desc="Light or dark appearance on this device.">
       <div className="grid grid-cols-2 gap-2">

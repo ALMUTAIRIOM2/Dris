@@ -51,3 +51,44 @@ html.dark ::-webkit-scrollbar-thumb{background:#3A4A5A;background-clip:content-b
 /* Application shell */
 .dris-rail { width: min(85vw, 300px); }
 @media (min-width: 1024px) { .dris-rail { width: var(--rail-w, 240px); } }
+/* Metric band groups: two per row on phones/tablets, the full group on wide screens. */
+.dris-band-group { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 1024px) { .dris-band-group { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); } }
+@media (min-width: 1280px) { .dris-aside { border-left: 1px solid #DCE1E6; } html.dark .dris-aside { border-left-color: #2A3744; } }
+/* Leave countdown sits unboxed in the dashboard column. */
+.dris-aside .lv-countdown { border: 0; border-bottom: 1px solid #DCE1E6; border-radius: 0; padding: 0 0 18px; background: transparent; box-shadow: none; }
+html.dark .dris-aside .lv-countdown { border-bottom-color: #2A3744; background: transparent; }
+.dris-aside .lv-countdown strong { font-size: 17px; font-weight: 600; }
+/* Tabs: underline on the page; vertical with a left bar on wide screens where requested. */
+.dris-tabs { border-bottom: 1px solid #DCE1E6; }
+html.dark .dris-tabs { border-bottom-color: #2A3744; }
+.dris-tab[aria-selected="true"] { box-shadow: inset 0 -2px 0 var(--accent, #155A8A); }
+.dris-tab:hover { color: inherit; background: rgba(16,52,81,.04); }
+@media (min-width: 1024px) {
+  .dris-tabs-v { flex-direction: column; border-bottom: 0; border-right: 1px solid #DCE1E6; }
+  html.dark .dris-tabs-v { border-right-color: #2A3744; }
+  .dris-tabs-v .dris-tab[aria-selected="true"] { box-shadow: inset 3px 0 0 var(--accent, #155A8A); background: rgba(16,52,81,.04); }
+}
+/* Tally cells: rules between figures, nothing boxed. */
+.dris-tally > .dris-stat { border-left: 1px solid #DCE1E6; }
+.dris-tally > .dris-stat:nth-child(2n+1) { border-left: 0; }
+.dris-tally > .dris-stat:nth-child(n+3) { border-top: 1px solid #DCE1E6; }
+@media (min-width: 1024px) {
+  .dris-tally > .dris-stat { flex: 1 1 0; border-top: 0 !important; border-left: 1px solid #DCE1E6; }
+  .dris-tally > .dris-stat:first-child { border-left: 0; padding-left: 0; }
+}
+html.dark .dris-tally > .dris-stat { border-color: #2A3744; }
+.dris-metrics .dris-stat, .dris-band-group .dris-stat { background: var(--paper, #FFFFFF); }
+html.dark .dris-metrics .dris-stat, html.dark .dris-band-group .dris-stat { background: #16202B; }
+.dris-register .dris-tabs { border: 0; }
+/* Report sheet: charts share one ruled surface instead of four floating cards. */
+.dris-sheet { background: #FFFFFF; border: 1px solid #DCE1E6; border-top: 2px solid #103451; }
+.dris-sheet-cell { padding: 18px 20px; min-width: 0; }
+.dris-sheet-cell + .dris-sheet-cell { border-top: 1px solid #DCE1E6; }
+@media (min-width: 1024px) {
+  .dris-sheet-cell:nth-child(2) { border-top: 0; border-left: 1px solid #DCE1E6; }
+  .dris-sheet-cell:nth-child(4) { border-left: 1px solid #DCE1E6; }
+}
+html.dark .dris-sheet { background: #16202B; border-color: #2A3744; border-top-color: #6FA8DC; }
+html.dark .dris-sheet-cell { border-color: #2A3744 !important; }
+html.dark .dris-register { border-top-color: #6FA8DC !important; }
