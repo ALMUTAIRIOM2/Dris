@@ -49,7 +49,7 @@ test('passkey register then sign in; tampering, replay and wrong site are refuse
   assert.equal(ok.status, 200); assert.equal(verifyToken(ok.body.token).id, user.id); assert.equal(ok.body.user.password_hash, undefined);
   assert.equal((await login(1)).status, 401, 'counter replay');
   assert.equal((await login(5, b => ({ ...b, signature: b64u(crypto.randomBytes(70)) }))).status, 401, 'bad signature');
-  assert.equal((await login(6, b => ({ ...b, token: b.token.replace(/.$/, c => (c === 'A' ? 'B' : 'A')) }))).status, 400, 'forged challenge');
+  assert.equal((await login(6, b => ({ ...b, token: b.token.replace(/^./, c => (c === 'A' ? 'B' : 'A')) }))).status, 400, 'forged challenge');
   const o = (await call({ action: 'login-options' })).body;
   const evil = client('webauthn.get', o.challenge, 'https://evil.example');
   assert.equal((await call({ action: 'login', token: o.token, id: credId, clientDataJSON: b64u(evil), authenticatorData: b64u(authData(9)), signature: b64u(crypto.sign('sha256', Buffer.concat([authData(9), sha(evil)]), privateKey)) })).status, 400, 'wrong origin');
