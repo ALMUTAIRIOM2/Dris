@@ -1107,6 +1107,12 @@ function UsersPage({users,current,loading,onAdd,onUpdated}){
 }
 
 /* ═══ SETTINGS PAGE ═══ */
+/* Read-only settings rows: label and hint on the left, value on the right. Nothing here is editable. */
+function ReadOnlyRows({rows}){
+  return <dl>{rows.map(([k,v,hint,isMono],i)=><div key={k} className="grid sm:grid-cols-[220px_minmax(0,1fr)] gap-x-6 gap-y-0.5 py-3" style={{borderTop:i?`1px solid ${C.line}`:"none"}}>
+    <dt><span style={{fontSize:14,color:C.ink2,fontWeight:500}}>{k}</span>{hint&&<span className="block" style={{fontSize:12.5,color:C.muted}}>{hint}</span>}</dt>
+    <dd className="break-words" style={{fontSize:14,color:v?C.ink:C.faint,fontFamily:isMono?mono:sans}}>{v||"—"}</dd></div>)}</dl>;
+}
 function SettingsPage({user}){
   const [notif,setNotif]=useState({inspection:true,tickets:true,ppm:true,qc:false});
   const [tab,setTab]=useState("display");
@@ -1126,17 +1132,9 @@ function SettingsPage({user}){
           <Avatar name={user.name} size={48}/><div className="min-w-0">
             <div style={{fontSize:T.section,fontWeight:600,color:C.ink}}>{user.name}</div>
             <div style={{fontSize:13,color:C.muted}}>{user.role} · {user.department}</div></div>
-          <Button variant="secondary" size="sm" className="sm:ml-auto">Change photo</Button></div>
-        <div className="grid sm:grid-cols-2 gap-4">
-          <Field label="Full name"><input defaultValue={user.name} style={inputStyle}/></Field>
-          <Field label="Badge number"><input defaultValue={user.badge} style={{...inputStyle,fontFamily:mono}}/></Field>
-          <Field label="Email"><input defaultValue={user.email} style={inputStyle}/></Field>
-          <Field label="Department"><input defaultValue={user.department} style={inputStyle}/></Field>
-          <Field label="Shift pattern"><input defaultValue={user.shift} style={inputStyle}/></Field>
-          <Field label="Role" hint="Roles are assigned by a manager."><input defaultValue={user.role} disabled style={{...inputStyle,background:C.canvas,color:C.faint}}/></Field>
-        </div>
-        <div className="flex justify-end gap-2 mt-5 pt-5" style={{borderTop:`1px solid ${C.line}`}}>
-          <Button variant="secondary" size="sm">Cancel</Button><Button size="sm">Save changes</Button></div>
+          </div>
+        <ReadOnlyRows rows={[["Full name",user.name],["Badge number",user.badge,null,true],["Email",user.email],
+          ["Department",user.department],["Shift pattern",user.shift],["Role",user.role,"Roles are assigned by a manager."]]}/>
       </div>}
       {tab==="notifications"&&<div className="dris-form">
         <SubHead title="Notifications" desc="Choose what DRIS sends you."/>
@@ -1151,12 +1149,10 @@ function SettingsPage({user}){
       </div>}
       {tab==="sessions"&&<div className="dris-form">
         <SubHead title="NFC sessions" desc="Applies to every technologist in this department."/>
-        <div className="grid sm:grid-cols-2 gap-4">
-          <Field label="Activation window" hint="Time allowed to confirm after tapping a card."><input defaultValue="60 seconds" style={inputStyle}/></Field>
-          <Field label="Concurrent sessions" hint="One machine per technologist at a time."><input defaultValue="1 per user" disabled style={{...inputStyle,background:C.canvas,color:C.faint}}/></Field>
-          <Field label="Auto end after" hint="Idle sessions close automatically."><input defaultValue="4 hours" style={inputStyle}/></Field>
-          <Field label="Reader mode"><select style={inputStyle}><option>NFC card + badge fallback</option><option>NFC card only</option></select></Field>
-        </div>
+        <ReadOnlyRows rows={[["Activation window","60 seconds","Time allowed to confirm after tapping a card."],
+          ["Concurrent sessions","1 per user","One machine per technologist at a time."],
+          ["Auto end after","4 hours","Idle sessions close automatically."],
+          ["Reader mode","NFC card + badge fallback"]]}/>
       </div>}
       {tab==="about"&&<div className="dris-form">
         <div className="flex items-center gap-3 mb-5 pb-5" style={{borderBottom:`1px solid ${C.line}`}}>
@@ -1164,7 +1160,7 @@ function SettingsPage({user}){
             <div style={{fontSize:12.5,color:C.muted}}>Improve Safety. Ensure Readiness.</div></div></div>
         <dl className="space-y-3">{[["System","Daily Radiology Inspection & Equipment Management System"],["Version","1.0"],
           ["Website","radvision.online"],["Facility","King Abdulaziz Medical City"],
-          ["Operator","Ministry of National Guard Health Affairs"],["Support","ext. 4417 · imaging.support@ngha.med.sa"]].map(([k,v])=>
+          ["Operator","Ministry of National Guard Health Affairs"],["Support","ext. 50725 · ALMUTAIRIOM2@MNGHA.MED.SA"]].map(([k,v])=>
           <div key={k} className="flex flex-col sm:flex-row sm:justify-between gap-0.5 sm:gap-6" style={{fontSize:14}}>
             <dt style={{color:C.muted}}>{k}</dt><dd className="sm:text-right break-words" style={{color:C.ink,fontWeight:500}}>{v}</dd></div>)}</dl>
       </div>}
