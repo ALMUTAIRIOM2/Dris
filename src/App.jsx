@@ -443,8 +443,8 @@ function Sidebar({page,setPage,user,open,setOpen,counts,collapsed,setCollapsed})
       </nav>
       <div className="px-2.5 py-3 shrink-0" style={{borderTop:"1px solid rgba(255,255,255,.08)"}}>
         {!collapsed&&<div className="px-2 pb-2.5">
-          <div className="flex items-center gap-1.5 mb-1"><Building2 size={11} style={{color:"rgba(255,255,255,.45)"}}/>
-            <span style={{fontSize:11,color:"rgba(255,255,255,.55)"}}>King Abdulaziz Medical City</span></div>
+          <div className="flex items-start gap-1.5 mb-1"><Building2 size={11} className="shrink-0 mt-0.5" style={{color:"rgba(255,255,255,.45)"}}/>
+            <span style={{fontSize:11,color:"rgba(255,255,255,.55)",lineHeight:1.4}}>King Abdulaziz Medical City<br/>Riyadh · MNGHA</span></div>
           <div style={{fontFamily:mono,fontSize:10,color:"rgba(255,255,255,.32)"}}>dris.health · v2.4.1</div>
           <div className="mt-2 leading-tight" style={{fontSize:10.5,color:"rgba(255,255,255,.45)"}}>Designed &amp; Developed by<div style={{fontSize:11.5,fontWeight:600,color:"rgba(255,255,255,.8)",marginTop:1}}>Omar Almutairi</div></div></div>}
         <button onClick={()=>setCollapsed(!collapsed)} className="hidden lg:flex w-full items-center justify-center gap-2 rounded-lg"
