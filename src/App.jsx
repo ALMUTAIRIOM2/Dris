@@ -1091,7 +1091,7 @@ function UsersPage({users,current,loading,onAdd,onUpdated}){
           <Avatar name={u.name} size={32} tone={current&&u.id===current.id?C.blue:undefined}/>
           <div><div className="flex items-center gap-1.5"><span style={{fontWeight:600}}>{u.name}</span>
             {current&&u.id===current.id&&<span className="px-1.5 rounded-sm" style={{border:`1px solid ${C.blue100}`,background:C.blue50,color:C.blueDeep,fontSize:11.5,fontWeight:600}}>You</span>}</div>
-            <div style={{fontFamily:mono,fontSize:12,color:C.faint}}>{u.id}</div></div></div>},
+            <div style={{fontFamily:mono,fontSize:12,color:C.faint}}>{u.username}</div></div></div>},
         {key:"badge",label:"Badge",sortable:true,render:u=><span style={{fontFamily:mono,fontSize:12.5,color:C.muted}}>{u.badge}</span>},
         {key:"role",label:"Role",sortable:true,render:u=><span className="inline-flex items-center gap-1.5" style={{color:C.ink,fontSize:13,fontWeight:500}}><span className="w-2 h-2 shrink-0" style={{background:roleTone[u.role]}}/>{u.role}</span>},
         {key:"department",label:"Department",sortable:true,render:u=><span style={{color:C.muted}}>{u.department}</span>},
