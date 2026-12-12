@@ -251,13 +251,13 @@ function Empty({icon:Icon,title,body,action}){
     {action&&<div className="mt-5">{action}</div>}
   </div>;
 }
-function PageHead({eyebrow,title,desc,action,crumbs}){
+function PageHead({eyebrow,kicker,title,desc,action,crumbs}){
   return <div className="mb-6">
     {crumbs&&<div className="flex items-center gap-1.5 mb-2.5" style={{fontSize:12,color:C.faint}}>
       {crumbs.map((c,i)=><React.Fragment key={c}>{i>0&&<ChevronRight size={12}/>}
         <span style={{color:i===crumbs.length-1?C.muted:C.faint}}>{c}</span></React.Fragment>)}</div>}
     <div className="flex flex-wrap items-end justify-between gap-3">
-      <div>{eyebrow&&<div style={{fontFamily:mono,fontSize:11,fontWeight:600,color:C.blue,letterSpacing:".12em",textTransform:"uppercase",marginBottom:5}}>{eyebrow}</div>}
+      <div>{kicker&&<div className="flex items-center gap-1.5" style={{fontSize:13.5,fontWeight:600,color:C.muted,marginBottom:6}}><Calendar size={14} style={{color:C.blue}}/>{kicker}</div>}{eyebrow&&<div style={{fontFamily:mono,fontSize:11,fontWeight:600,color:C.blue,letterSpacing:".12em",textTransform:"uppercase",marginBottom:5}}>{eyebrow}</div>}
         <h1 style={{fontSize:22,fontWeight:700,color:C.ink,letterSpacing:"-.02em",lineHeight:1.2}}>{title}</h1>
         {desc&&<p className="mt-1.5" style={{fontSize:13.5,color:C.muted}}>{desc}</p>}</div>
       {action}
@@ -695,7 +695,7 @@ function Dashboard({equipment,tickets,activity,user,session,onOpen,onStart,loadi
     {label:"Upcoming QC",value:s.qc,tone:C.ink,sub:"Next 14 days"},
   ];
   return <div>
-    <PageHead eyebrow={fmtDate(todayStr())} title={`${greeting()}, ${user.name.split(" ")[0]}`}
+    <PageHead kicker={new Date().toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",year:"numeric",timeZone:"Asia/Riyadh"})} title={`${greeting()}, ${user.name.split(" ")[0]}`}
       desc={s.pending>0?`${s.pending} ${s.pending===1?"asset needs":"assets need"} a daily inspection before use.`:"Every asset has been inspected for this shift."}
       action={<div className="flex gap-2"><Button variant="secondary" size="sm" icon={Download} disabled={loading} onClick={()=>window.print()}>Export</Button>
         {canInspect(user)&&<Button size="sm" icon={ClipboardCheck} onClick={()=>setPage("inspection")}>Start inspection</Button>}</div>}/>
