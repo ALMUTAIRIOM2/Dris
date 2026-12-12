@@ -697,8 +697,9 @@ function Dashboard({equipment,tickets,activity,user,session,onOpen,onStart,loadi
   return <div>
     <PageHead kicker={new Date().toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",year:"numeric",timeZone:"Asia/Riyadh"})} title={`${greeting()}, ${user.name.split(" ")[0]}`}
       desc={s.pending>0?`${s.pending} ${s.pending===1?"asset needs":"assets need"} a daily inspection before use.`:"Every asset has been inspected for this shift."}
-      action={<div className="flex gap-2"><Button variant="secondary" size="sm" icon={Download} disabled={loading} onClick={()=>window.print()}>Export</Button>
-        {canInspect(user)&&<Button size="sm" icon={ClipboardCheck} onClick={()=>setPage("inspection")}>Start inspection</Button>}</div>}/>
+      action={<div className="flex items-center gap-2"><Button variant="secondary" size="sm" icon={Download} disabled={loading} onClick={()=>window.print()}>Export</Button>
+        {canInspect(user)&&<Button size="sm" icon={ClipboardCheck} onClick={()=>setPage("inspection")}>Start inspection</Button>}
+        <img src="/mngha.png" alt="Ministry of National Guard Health Affairs" className="hidden sm:block rounded-full ml-2" style={{width:58,height:58,objectFit:"contain",background:"#fff",padding:3,border:`1px solid ${C.line}`}}/></div>}/>
     <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-3 mb-6">
       {cards.map((c,i)=><StatCard key={c.label} {...c} delay={i*45} loading={loading}/>)}</div>
     <div className="mb-6"><LeaveCountdown user={user}/></div>
