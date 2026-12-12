@@ -43,11 +43,12 @@ export const api = {
   // equipment
   equipment: () => request('/equipment'),
   moveEquipment: (id, location) => request('/equipment', { method: 'PATCH', body: { id, location } }),
+  scanTag: (code) => request('/equipment', { method: 'POST', body: { code } }),
 
   // inspections (GET is role-scoped on the server)
   inspections: () => request('/inspections'),
-  submitInspection: (equipId, answers, comment) =>
-    request('/inspections', { method: 'POST', body: { equipId, answers, comment } }),
+  submitInspection: (equipId, answers, comment, scanToken) =>
+    request('/inspections', { method: 'POST', body: { equipId, answers, comment, scanToken } }),
 
   // tickets
   tickets: () => request('/tickets'),
@@ -58,7 +59,7 @@ export const api = {
 
   // sessions
   session: () => request('/sessions'),
-  startSession: (equipId) => request('/sessions', { method: 'POST', body: { equipId } }),
+  startSession: (equipId, scanToken) => request('/sessions', { method: 'POST', body: { equipId, scanToken } }),
   endSession: () => request('/sessions', { method: 'DELETE' }),
 
   // leave requests

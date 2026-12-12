@@ -48,6 +48,10 @@ CREATE TABLE IF NOT EXISTS equipment (
   battery         INT,
   created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+-- NFC tag on the machine: tag_code is the secret in the tag's link; when tag_required is true,
+-- sessions and daily inspections need a fresh scan of that tag (see api/_lib.js tagScanError).
+ALTER TABLE equipment ADD COLUMN IF NOT EXISTS tag_code TEXT UNIQUE;
+ALTER TABLE equipment ADD COLUMN IF NOT EXISTS tag_required BOOLEAN NOT NULL DEFAULT false;
 
 -- ---------- Inspections (answers = JSONB array of booleans) ----------
 CREATE TABLE IF NOT EXISTS inspections (

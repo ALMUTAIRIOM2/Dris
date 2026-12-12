@@ -5,7 +5,7 @@
 // ============================================================
 import {
   sql, requireAuth, ok, created, badRequest, forbidden, serverError,
-  readBody, inspectionScope, serializeInspection,
+  readBody, inspectionScope, serializeInspection, tagScanError,
 } from '../_lib.js';
 
 import { canInspect } from '../../shared/users.js';
@@ -29,9 +29,13 @@ export default requireAuth(async (req, res, user) => {
     // ---------------- POST ----------------
     if (req.method === 'POST') {
       if (!canInspect(await withAssetAccess(user))) return forbidden(res, 'You do not have access to record inspections');
-      const { equipId, answers, comment } = await readBody(req);
+      const { equipId, answers, comment, scanToken } = await readBody(req);
       if (!equipId || !Array.isArray(answers) || answers.length !== 3)
         return badRequest(res, 'equipId and three answers are required');
+      const [target] = await sql`SELECT id, name, tag_required FROM equipment WHERE id = ${equipId}`;
+      if (!target) return badRequest(res, 'Unknown equipment');
+      const scanError = tagScanError(target, user, scanToken);
+      if (scanError) return forbidden(res, scanError);
 
       const flagged = answers.some((a) => a === false);
       const rows = await sql`

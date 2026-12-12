@@ -107,7 +107,20 @@ export const serializeEquip = (r) => ({
   nextPPM: r.next_ppm ? r.next_ppm.toISOString().slice(0, 10) : null,
   nextQC: r.next_qc ? r.next_qc.toISOString().slice(0, 10) : null,
   battery: r.battery,
+  tagRequired: r.tag_required === true, // tag_code itself is never sent to the browser
 });
+
+// ---------- NFC equipment tags ----------
+// Scanning a tag gives a short-lived proof, bound to the person and the machine.
+export const SCAN_TTL_MINUTES = 10;
+export const signScan = (user, equipId) => jwt.sign({ scan: equipId, uid: user.id }, JWT_SECRET, { expiresIn: `${SCAN_TTL_MINUTES}m` });
+export function tagScanError(eq, user, scanToken) {
+  if (!eq?.tag_required) return null;
+  let p = null;
+  try { p = scanToken ? jwt.verify(scanToken, JWT_SECRET) : null; } catch { p = null; }
+  if (p && p.scan === eq.id && p.uid === user.id) return null;
+  return `Scan the NFC tag on ${eq.name} with your phone to continue.`;
+}
 export const serializeInspection = (r) => ({
   id: r.id, equipId: r.equipment_id, inspectorId: r.inspector_id, by: r.inspector_name,
   answers: r.answers, comment: r.comment, flagged: r.flagged,

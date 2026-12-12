@@ -1170,15 +1170,26 @@ function SettingsPage({user}){
 }
 
 /* ═══ NFC MODAL ═══ */
-/* A physical NFC tag on each machine holds a link such as https://radvision.online/?tag=GE-02.
-   Tapping it opens DRIS; the tag is kept through sign-in and handled once equipment has loaded. */
+/* A physical NFC tag on a machine holds a link with that machine's secret code, e.g. https://radvision.online/?t=k3v9q2m7xp.
+   Tapping it opens DRIS; the code is kept through sign-in, checked by the server, and gives a 10-minute scan proof.
+   Machines marked tagRequired only allow a session or daily inspection with that proof. */
 const TAG_KEY="dris-scanned-tag";
-try{ const q=new URLSearchParams(window.location.search); const t=q.get("tag");
-  if(t){ sessionStorage.setItem(TAG_KEY,t.trim().slice(0,40)); q.delete("tag");
+const SCAN_MS=9.5*60*1000; // a little under the server's 10 minutes
+try{ const q=new URLSearchParams(window.location.search); const t=q.get("t");
+  if(t){ sessionStorage.setItem(TAG_KEY,t.trim().slice(0,64)); q.delete("t");
     const rest=q.toString(); window.history.replaceState(null,"",window.location.pathname+(rest?`?${rest}`:"")+window.location.hash); } }catch{}
-const findByTag=(list,raw)=>{ const k=String(raw||"").trim().toUpperCase(); return list.find(e=>String(e.tag||"").toUpperCase()===k)||list.find(e=>String(e.id||"").toUpperCase()===k); };
 
-function NfcModal({open,equip,user,viaTag,onClose,onConfirm}){
+function ScanPrompt({equip,action,onClose}){
+  if(!equip) return null;
+  return <Modal open onClose={onClose} icon={Nfc} title="Scan the equipment tag" subtitle={`${equip.name} · ${equip.tag}`}
+    footer={<Button variant="secondary" onClick={onClose}>Close</Button>}>
+    <div className="py-2" style={{fontSize:13.5,color:C.ink,lineHeight:1.65}}>
+      <p>{action==="inspection"?"The daily inspection":"A session"} on {equip.name} can only start at the machine.</p>
+      <p className="mt-2" style={{color:C.muted}}>Hold the top of your phone against the NFC tag on {equip.name}. DRIS opens and continues from there.</p></div>
+  </Modal>;
+}
+
+function NfcModal({open,equip,user,viaTag,canActivate=true,onInspect,onClose,onConfirm}){
   const [phase,setPhase]=useState("tap"); const [left,setLeft]=useState(60);
   useEffect(()=>{ if(!open) return; setLeft(60);
     if(viaTag){ setPhase("confirm"); return; } setPhase("tap");
@@ -1187,7 +1198,7 @@ function NfcModal({open,equip,user,viaTag,onClose,onConfirm}){
     const t=setTimeout(()=>setLeft(l=>l-1),1000); return ()=>clearTimeout(t); },[phase,left]);
   if(!open||!equip) return null;
   return <Modal open={open} onClose={onClose} icon={Nfc} title="Start session" subtitle={`${equip.name} · ${equip.tag}`}
-    footer={phase==="confirm"?<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button icon={CheckCircle2} onClick={onConfirm}>Activate session</Button></>
+    footer={phase==="confirm"?<><Button variant="secondary" onClick={onClose}>Cancel</Button>{onInspect&&<Button variant="secondary" icon={ClipboardCheck} onClick={onInspect}>Daily inspection</Button>}{canActivate&&<Button icon={CheckCircle2} onClick={onConfirm}>Activate session</Button>}</>
       :phase==="expired"?<><Button variant="secondary" onClick={onClose}>Close</Button><Button icon={RefreshCw} onClick={()=>{setLeft(60);setPhase("confirm");}}>Tap again</Button></>
       :null}>
     {phase==="tap"&&<div className="flex flex-col items-center py-10">
@@ -1385,6 +1396,8 @@ export default function App(){
 
   const [nfcFor,setNfcFor]=useState(null);
   const [nfcViaTag,setNfcViaTag]=useState(false);
+  const [scan,setScan]=useState(null); // {equipId, token, exp} after a real tag scan
+  const [scanPrompt,setScanPrompt]=useState(null); // {eq, action}
   const [inspectFor,setInspectFor]=useState(null);
   const [ticketOpen,setTicketOpen]=useState(false);
   const [addUserOpen,setAddUserOpen]=useState(false);
@@ -1444,24 +1457,30 @@ export default function App(){
   };
   const handleLogout=()=>{ setUsers([]); setActivity([]); setPage("dashboard"); setAddUserOpen(false); clearToken(); setUser(null); setAuthed(false); setEquipment([]); setTickets([]); setInspections([]); setSession(null); };
 
-  // Scanned equipment tag: same rules as the Start button; anyone else only sees the details panel.
+  const hasScan=eq=>!!(eq&&scan&&scan.equipId===eq.id&&Date.now()<scan.exp);
+  // Scanned equipment tag: the server checks the code; same permission rules as the Start button.
   useEffect(()=>{
     if(!user||loading||!equipment.length) return;
-    let raw=null; try{ raw=sessionStorage.getItem(TAG_KEY); }catch{}
-    if(!raw) return;
+    let code=null; try{ code=sessionStorage.getItem(TAG_KEY); }catch{}
+    if(!code) return;
     try{ sessionStorage.removeItem(TAG_KEY); }catch{}
-    const eq=findByTag(equipment,raw);
-    if(!eq){ say(`No equipment matches tag ${raw}.`,"error"); return; }
-    if(!canInspect(user)){ setDrawer(eq); return; }
-    if(session){ say(session.equipId===eq.id?`Your session on ${eq.name} is already active.`:"End your current session before starting another.",session.equipId===eq.id?"success":"error"); setDrawer(eq); return; }
-    setNfcViaTag(true); setNfcFor(eq);
-  },[user,loading,equipment,session,say]);
+    api.scanTag(code).then(({equipId,scanToken})=>{
+      const eq=equipment.find(e=>e.id===equipId);
+      if(!eq){ say("This tag is not linked to any equipment.","error"); return; }
+      setScan({equipId,token:scanToken,exp:Date.now()+SCAN_MS}); setScanPrompt(null);
+      if(!canInspect(user)){ setDrawer(eq); return; }
+      setNfcViaTag(true); setNfcFor(eq);
+    }).catch(e=>say(e.message,"error"));
+  },[user,loading,equipment,say]);
+  const beginInspect=eq=>{ if(eq.tagRequired&&!hasScan(eq)){ setScanPrompt({eq,action:"inspection"}); return; } setInspectFor(eq); };
 
-  const startSession=eq=>{ if(session){say("End your current session before starting another.","error");return;} setNfcViaTag(false); setNfcFor(eq); };
+  const startSession=eq=>{ if(session){say("End your current session before starting another.","error");return;}
+    if(eq.tagRequired&&!hasScan(eq)){ setScanPrompt({eq,action:"session"}); return; }
+    setNfcViaTag(hasScan(eq)); setNfcFor(eq); };
   const confirmSession=async()=>{
     const eq=nfcFor;
     try{
-      await api.startSession(eq.id);
+      await api.startSession(eq.id,hasScan(eq)?scan.token:undefined);
       setSession({equipId:eq.id});
       setEquipment(l=>l.map(e=>e.id===eq.id?{...e,status:"In Use",user:user.name}:e));
       setNfcFor(null); say(`Session started on ${eq.name}.`);
@@ -1480,7 +1499,7 @@ export default function App(){
   };
   const submitInspection=async(eq,answers,comment)=>{
     try{
-      const res=await api.submitInspection(eq.id,answers,comment);
+      const res=await api.submitInspection(eq.id,answers,comment,hasScan(eq)?scan.token:undefined);
       const newInsp=res.inspection;
       setInspections(l=>[newInsp,...l]);
       setEquipment(l=>l.map(e=>e.id===eq.id?{...e,lastInspection:todayStr()}:e));
@@ -1529,7 +1548,7 @@ export default function App(){
           {LOCKED_PAGES.includes(page)&&!canUseAssets(user)?<Card><Empty icon={Lock} title="This page is locked" body="Rooms, portables, daily inspection and maintenance open once NFC tags are installed."/></Card>:<>
           {page==="portable"&&<EquipmentPage kind="Portable" equipment={equipment} session={session} onOpen={setDrawer} onStart={canInspect(user)?startSession:null} loading={loading}/>}
           {page==="rooms"&&<EquipmentPage kind="Room" equipment={equipment} session={session} onOpen={setDrawer} onStart={canInspect(user)?startSession:null} loading={loading}/>}
-          {page==="inspection"&&<InspectionPage equipment={equipment} inspections={inspections} user={user} onInspect={canInspect(user)?setInspectFor:null} loading={loading}/>}
+          {page==="inspection"&&<InspectionPage equipment={equipment} inspections={inspections} user={user} onInspect={canInspect(user)?beginInspect:null} loading={loading}/>}
           {page==="distribution"&&<Distribution C={C} equipment={equipment} canEdit={canManageUsers(user)} onMoved={(id,loc)=>setEquipment(l=>l.map(e=>e.id===id?{...e,dept:loc}:e))}/>}
           {page==="tickets"&&<TicketsPage tickets={tickets} equipment={equipment} user={user} onCreate={()=>setTicketOpen(true)} onComment={addComment} onPhoto={(id,pid)=>setTickets(l=>l.map(t=>t.id===id?{...t,photos:[...(t.photos||[]),pid]}:t))} loading={loading}/>}</>}
           {page==="reports"&&<ReportsPage equipment={equipment} tickets={tickets} user={user} loading={loading}/>}
@@ -1540,7 +1559,10 @@ export default function App(){
       </div>
     </div>
     <CommandPalette open={palette} onClose={()=>setPalette(false)} equipment={equipment} tickets={tickets} onGo={p=>{setPage(p);setPalette(false);}} onOpenEquip={e=>{setDrawer(e);setPalette(false);}} nav={visibleNav}/>
-    <NfcModal open={!!nfcFor} equip={nfcFor} user={user} viaTag={nfcViaTag} onClose={()=>{setNfcFor(null);setNfcViaTag(false);}} onConfirm={confirmSession}/>
+    <NfcModal open={!!nfcFor} equip={nfcFor} user={user} viaTag={nfcViaTag} canActivate={!nfcViaTag||(!session&&nfcFor?.status==="Available")}
+      onInspect={nfcViaTag?()=>{const eq=nfcFor;setNfcFor(null);setNfcViaTag(false);setInspectFor(eq);}:null}
+      onClose={()=>{setNfcFor(null);setNfcViaTag(false);}} onConfirm={confirmSession}/>
+    <ScanPrompt equip={scanPrompt?.eq} action={scanPrompt?.action} onClose={()=>setScanPrompt(null)}/>
     <InspectionModal open={!!inspectFor} equip={inspectFor} user={user} onClose={()=>setInspectFor(null)} onSubmit={submitInspection}/>
     <TicketModal open={ticketOpen} equipment={equipment} user={user} onClose={()=>setTicketOpen(false)} onSubmit={submitTicket}/>
     <EquipmentDrawer equip={drawer} inspections={inspections} tickets={tickets} onClose={()=>setDrawer(null)} onStart={user&&canInspect(user)?startSession:null} canStart={!session}/>

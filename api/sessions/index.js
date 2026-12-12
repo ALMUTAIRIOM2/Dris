@@ -7,7 +7,7 @@
 // "One active session per user" is enforced by a partial unique
 // index in the database, so the rule holds even under race conditions.
 // ============================================================
-import { sql, requireAuth, ok, created, badRequest, forbidden, serverError, readBody } from '../_lib.js';
+import { sql, requireAuth, ok, created, badRequest, forbidden, serverError, readBody, tagScanError } from '../_lib.js';
 import { canInspect } from '../../shared/users.js';
 import { withAssetAccess } from '../_lib.js';
 
@@ -20,7 +20,7 @@ export default requireAuth(async (req, res, user) => {
 
     if (req.method === 'POST') {
       if (!canInspect(await withAssetAccess(user))) return forbidden(res, 'You do not have access to start equipment sessions');
-      const { equipId } = await readBody(req);
+      const { equipId, scanToken } = await readBody(req);
       if (!equipId) return badRequest(res, 'equipId is required');
 
       // Guard: caller must not already hold an active session.
@@ -30,6 +30,8 @@ export default requireAuth(async (req, res, user) => {
       // Guard: the asset must be available.
       const eq = (await sql`SELECT * FROM equipment WHERE id = ${equipId}`)[0];
       if (!eq) return badRequest(res, 'Unknown equipment');
+      const scanError = tagScanError(eq, user, scanToken);
+      if (scanError) return forbidden(res, scanError);
       if (eq.status !== 'Available') return badRequest(res, 'That asset is not available');
 
       try {

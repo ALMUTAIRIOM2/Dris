@@ -1,10 +1,19 @@
 // GET   /api/equipment -> all equipment (any authenticated user)
 // PATCH /api/equipment -> { id, location } move an asset (supervisors and above, plus named admins)
-import { sql, requireAuth, ok, badRequest, forbidden, notFound, readBody, serverError, serializeEquip } from '../_lib.js';
+// POST  /api/equipment -> { code } an NFC tag was scanned: which machine, plus a short-lived scan proof
+import { sql, requireAuth, ok, badRequest, forbidden, notFound, readBody, serverError, serializeEquip, signScan } from '../_lib.js';
 import { canManageUsers } from '../../shared/users.js';
 
 export default requireAuth(async (req, res, user) => {
   try {
+    if (req.method === 'POST') {
+      const { code } = await readBody(req);
+      const c = typeof code === 'string' ? code.trim() : '';
+      if (!c || c.length > 64) return badRequest(res, 'This tag is not recognised');
+      const [row] = await sql`SELECT id FROM equipment WHERE tag_code = ${c}`;
+      if (!row) return notFound(res, 'This tag is not linked to any equipment');
+      return ok(res, { equipId: row.id, scanToken: signScan(user, row.id) });
+    }
     if (req.method === 'PATCH') {
       if (!canManageUsers(user)) return forbidden(res, 'Only supervisors can move equipment');
       const { id, location } = await readBody(req);
