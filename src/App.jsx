@@ -1134,7 +1134,7 @@ function SettingsPage({user}){
             <div style={{fontSize:13,color:C.muted}}>{user.role} · {user.department}</div></div>
           </div>
         <ReadOnlyRows rows={[["Full name",user.name],["Badge number",user.badge,null,true],["Email",user.email],
-          ["Department",user.department],["Shift pattern",user.shift],["Role",user.role,"Roles are assigned by a manager."]]}/>
+          ["Department",user.department],["Shift pattern",user.shift],["Role",user.role,{Technologist:"Roles are assigned by a supervisor.",Supervisor:"Roles are assigned by a manager.",Manager:"Roles are assigned by operations."}[user.role]]]}/>
       </div>}
       {tab==="notifications"&&<div className="dris-form">
         <SubHead title="Notifications" desc="Choose what DRIS sends you."/>
