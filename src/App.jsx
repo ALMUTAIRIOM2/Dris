@@ -1170,10 +1170,19 @@ function SettingsPage({user}){
 }
 
 /* ═══ NFC MODAL ═══ */
-function NfcModal({open,equip,user,onClose,onConfirm}){
+/* A physical NFC tag on each machine holds a link such as https://radvision.online/?tag=GE-02.
+   Tapping it opens DRIS; the tag is kept through sign-in and handled once equipment has loaded. */
+const TAG_KEY="dris-scanned-tag";
+try{ const q=new URLSearchParams(window.location.search); const t=q.get("tag");
+  if(t){ sessionStorage.setItem(TAG_KEY,t.trim().slice(0,40)); q.delete("tag");
+    const rest=q.toString(); window.history.replaceState(null,"",window.location.pathname+(rest?`?${rest}`:"")+window.location.hash); } }catch{}
+const findByTag=(list,raw)=>{ const k=String(raw||"").trim().toUpperCase(); return list.find(e=>String(e.tag||"").toUpperCase()===k)||list.find(e=>String(e.id||"").toUpperCase()===k); };
+
+function NfcModal({open,equip,user,viaTag,onClose,onConfirm}){
   const [phase,setPhase]=useState("tap"); const [left,setLeft]=useState(60);
-  useEffect(()=>{ if(!open) return; setPhase("tap"); setLeft(60);
-    const t=setTimeout(()=>setPhase("confirm"),1500); return ()=>clearTimeout(t); },[open,equip?.id]);
+  useEffect(()=>{ if(!open) return; setLeft(60);
+    if(viaTag){ setPhase("confirm"); return; } setPhase("tap");
+    const t=setTimeout(()=>setPhase("confirm"),1500); return ()=>clearTimeout(t); },[open,equip?.id,viaTag]);
   useEffect(()=>{ if(phase!=="confirm") return; if(left<=0){setPhase("expired");return;}
     const t=setTimeout(()=>setLeft(l=>l-1),1000); return ()=>clearTimeout(t); },[phase,left]);
   if(!open||!equip) return null;
@@ -1189,8 +1198,8 @@ function NfcModal({open,equip,user,onClose,onConfirm}){
     {phase==="confirm"&&<div style={{animation:`fadeRise .3s ${EASE}`}}>
       <div className="flex items-center gap-3 p-3.5 rounded-xl mb-4" style={{background:C.green50,border:`1px solid #C8E6D5`}}>
         <div className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0" style={{background:"#CFEBDC"}}><CheckCircle2 size={18} style={{color:C.green}}/></div>
-        <div><div style={{fontSize:13.5,fontWeight:700,color:"#0C5C36"}}>Card recognised</div>
-          <div style={{fontSize:12.5,color:C.green}}>{user.name}{user.badge&&` · Badge ${user.badge}`}</div></div></div>
+        <div><div style={{fontSize:13.5,fontWeight:700,color:"#0C5C36"}}>{viaTag?"Equipment tag scanned":"Card recognised"}</div>
+          <div style={{fontSize:12.5,color:C.green}}>{viaTag?`${equip.tag} · ${user.name}`:<>{user.name}{user.badge&&` · Badge ${user.badge}`}</>}</div></div></div>
       <div className="flex items-center gap-4 p-4 rounded-xl mb-4" style={{background:C.canvas,border:`1px solid ${C.line}`}}>
         <div className="relative shrink-0"><CountRing value={left} total={60} size={54}/>
           <span className="absolute inset-0 flex items-center justify-center" style={{fontFamily:mono,fontSize:15,fontWeight:700,color:left<=15?C.red:C.ink}}>{left}</span></div>
@@ -1375,6 +1384,7 @@ export default function App(){
   const [session,setSession]=useState(null);
 
   const [nfcFor,setNfcFor]=useState(null);
+  const [nfcViaTag,setNfcViaTag]=useState(false);
   const [inspectFor,setInspectFor]=useState(null);
   const [ticketOpen,setTicketOpen]=useState(false);
   const [addUserOpen,setAddUserOpen]=useState(false);
@@ -1434,7 +1444,20 @@ export default function App(){
   };
   const handleLogout=()=>{ setUsers([]); setActivity([]); setPage("dashboard"); setAddUserOpen(false); clearToken(); setUser(null); setAuthed(false); setEquipment([]); setTickets([]); setInspections([]); setSession(null); };
 
-  const startSession=eq=>{ if(session){say("End your current session before starting another.","error");return;} setNfcFor(eq); };
+  // Scanned equipment tag: same rules as the Start button; anyone else only sees the details panel.
+  useEffect(()=>{
+    if(!user||loading||!equipment.length) return;
+    let raw=null; try{ raw=sessionStorage.getItem(TAG_KEY); }catch{}
+    if(!raw) return;
+    try{ sessionStorage.removeItem(TAG_KEY); }catch{}
+    const eq=findByTag(equipment,raw);
+    if(!eq){ say(`No equipment matches tag ${raw}.`,"error"); return; }
+    if(!canInspect(user)){ setDrawer(eq); return; }
+    if(session){ say(session.equipId===eq.id?`Your session on ${eq.name} is already active.`:"End your current session before starting another.",session.equipId===eq.id?"success":"error"); setDrawer(eq); return; }
+    setNfcViaTag(true); setNfcFor(eq);
+  },[user,loading,equipment,session,say]);
+
+  const startSession=eq=>{ if(session){say("End your current session before starting another.","error");return;} setNfcViaTag(false); setNfcFor(eq); };
   const confirmSession=async()=>{
     const eq=nfcFor;
     try{
@@ -1517,7 +1540,7 @@ export default function App(){
       </div>
     </div>
     <CommandPalette open={palette} onClose={()=>setPalette(false)} equipment={equipment} tickets={tickets} onGo={p=>{setPage(p);setPalette(false);}} onOpenEquip={e=>{setDrawer(e);setPalette(false);}} nav={visibleNav}/>
-    <NfcModal open={!!nfcFor} equip={nfcFor} user={user} onClose={()=>setNfcFor(null)} onConfirm={confirmSession}/>
+    <NfcModal open={!!nfcFor} equip={nfcFor} user={user} viaTag={nfcViaTag} onClose={()=>{setNfcFor(null);setNfcViaTag(false);}} onConfirm={confirmSession}/>
     <InspectionModal open={!!inspectFor} equip={inspectFor} user={user} onClose={()=>setInspectFor(null)} onSubmit={submitInspection}/>
     <TicketModal open={ticketOpen} equipment={equipment} user={user} onClose={()=>setTicketOpen(false)} onSubmit={submitTicket}/>
     <EquipmentDrawer equip={drawer} inspections={inspections} tickets={tickets} onClose={()=>setDrawer(null)} onStart={user&&canInspect(user)?startSession:null} canStart={!session}/>
