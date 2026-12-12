@@ -145,13 +145,24 @@ export function createLeaveHandler(db) {
           return ok(res, { swap: rows[0] });
         }
         if (!isUuid(input.id)) return badRequest(res, 'Invalid request ID.');
-        if (!['approve', 'reject', 'cancel'].includes(input.action)) return badRequest(res, 'Invalid action.');
+        if (!['approve', 'reject', 'cancel', 'revoke'].includes(input.action)) return badRequest(res, 'Invalid action.');
         if (typeof input.note !== 'string' || input.note.length > 2000) return badRequest(res, 'Review notes must be at most 2,000 characters.');
         if (input.action === 'reject' && !input.note.trim()) return badRequest(res, 'Enter a reason for rejection.');
         let rows;
         if (input.action === 'cancel') {
           rows = await db`UPDATE department_leave_requests SET status = 'Cancelled', cancelled_at = now()
             WHERE id = ${input.id} AND user_id = ${user.id} AND status = 'Pending' RETURNING id, status`;
+        } else if (input.action === 'revoke') {
+          // Undo an approval: the request goes back to Pending (slot freed) and can be decided again.
+          // Same reviewers as approval; not while the vacation is part of an open swap.
+          if (!isReviewer(user)) return forbidden(res);
+          rows = await db`UPDATE department_leave_requests l SET status = 'Pending', reviewer_id = NULL, review_note = '', reviewed_at = NULL
+            FROM users u WHERE l.user_id = u.id AND l.id = ${input.id} AND l.status = 'Approved'
+              AND l.user_id <> ${user.id} AND NOT (lower(u.username) = ANY(${LEAVE_EXCLUDED}))
+              AND NOT EXISTS (SELECT 1 FROM leave_swaps s WHERE s.status IN ('Pending Partner','Pending Supervisor') AND l.id IN (s.requester_request_id, s.partner_request_id))
+            RETURNING l.id, l.status, l.user_id`;
+          if (!rows.length) return json(res, 409, { error: 'This leave is no longer approved, is part of a pending swap, or is outside your permissions. Refresh the list.' });
+          await notifyUsers(db, [rows[0].user_id], { title: 'Leave approval withdrawn', body: `Your approved leave is back under review${input.note.trim() ? `: ${input.note.trim().slice(0, 120)}` : '.'}` });
         } else {
           if (!isReviewer(user)) return forbidden(res);
           const status = input.action === 'approve' ? 'Approved' : 'Rejected';

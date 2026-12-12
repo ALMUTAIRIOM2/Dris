@@ -101,6 +101,19 @@ test('only supervisors approve; managers cannot submit or review', async () => {
   assert.equal((await decide(staff, id, 'cancel')).status, 409);
 });
 
+test('supervisor can undo an approval: back to Pending, slot freed, decided again', async () => {
+  const id = (await submit()).body.request.id;
+  assert.equal((await decide(supervisor, id, 'revoke')).status, 409);
+  assert.equal((await decide(supervisor, id, 'approve', 'ok')).status, 200);
+  assert.equal((await decide(staff, id, 'revoke')).status, 403);
+  assert.equal((await decide(manager, id, 'revoke')).status, 403);
+  assert.equal((await decide(supervisor, id, 'revoke', 'Staffing changed')).status, 200);
+  const [row] = (await db.query('SELECT * FROM department_leave_requests WHERE id=$1', [id])).rows;
+  assert.equal(row.status, 'Pending'); assert.equal(row.reviewer_id, null); assert.equal(row.reviewed_at, null);
+  assert.equal((await decide(supervisor, id, 'revoke')).status, 409);
+  assert.equal((await decide(supervisor, id, 'approve')).status, 200);
+});
+
 test('current department and role override stale token claims', async () => {
   const id = (await submit()).body.request.id;
   await db.query("UPDATE users SET role='Technologist' WHERE id=$1", [supervisor.id]);
