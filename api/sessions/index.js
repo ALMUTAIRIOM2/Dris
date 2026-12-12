@@ -9,6 +9,7 @@
 // ============================================================
 import { sql, requireAuth, ok, created, badRequest, forbidden, serverError, readBody } from '../_lib.js';
 import { canInspect } from '../../shared/users.js';
+import { withAssetAccess } from '../_lib.js';
 
 export default requireAuth(async (req, res, user) => {
   try {
@@ -18,7 +19,7 @@ export default requireAuth(async (req, res, user) => {
     }
 
     if (req.method === 'POST') {
-      if (!canInspect(user)) return forbidden(res, 'Only technologists and supervisors can start equipment sessions');
+      if (!canInspect(await withAssetAccess(user))) return forbidden(res, 'You do not have access to start equipment sessions');
       const { equipId } = await readBody(req);
       if (!equipId) return badRequest(res, 'equipId is required');
 

@@ -8,6 +8,7 @@ import {
   serverError, readBody, serializeTicket,
 } from '../_lib.js';
 import { canManageTickets } from '../../shared/users.js';
+import { withAssetAccess } from '../_lib.js';
 import { notifyRoles } from '../_push.js';
 
 const MAX_PHOTOS = 6;
@@ -44,7 +45,7 @@ export default async function handler(req, res) {
 
     if (req.method === 'POST') {
       // Only supervisors and above may raise tickets.
-      if (!canManageTickets(user))
+      if (!canManageTickets(await withAssetAccess(user)))
         return forbidden(res, 'Only supervisors can create maintenance tickets');
 
       const body = await readBody(req);

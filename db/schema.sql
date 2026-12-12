@@ -138,3 +138,6 @@ CREATE TABLE IF NOT EXISTS user_passkeys (
   last_used_at TIMESTAMPTZ
 );
 CREATE INDEX IF NOT EXISTS user_passkeys_user ON user_passkeys(user_id);
+
+-- Per-person access to rooms, portables, daily inspection and maintenance (set on the Users page).
+ALTER TABLE users ADD COLUMN IF NOT EXISTS asset_access BOOLEAN NOT NULL DEFAULT false;

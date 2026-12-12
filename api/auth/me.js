@@ -19,7 +19,7 @@ export default requireAuth(async (req, res, tokenUser) => {
       await sql`DELETE FROM push_subscriptions WHERE endpoint = ${String(endpoint || '')} AND user_id = ${tokenUser.id}`;
       return ok(res, { ok: true });
     }
-    const [user] = await sql`SELECT id, username, name, role, department, badge, email, shift FROM users WHERE id = ${tokenUser.id} AND status = 'Active'`;
+    const [user] = await sql`SELECT id, username, name, role, department, badge, email, shift, asset_access FROM users WHERE id = ${tokenUser.id} AND status = 'Active'`;
     return user ? ok(res, { user, vapidPublicKey: vapidPublicKey() }) : unauthorized(res);
   } catch (e) { return serverError(res, e); }
 });

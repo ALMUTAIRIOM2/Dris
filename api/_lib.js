@@ -45,6 +45,12 @@ export function signToken(user) {
   );
 }
 
+// Tokens do not carry asset access, so read it fresh (changes apply without signing in again).
+export async function withAssetAccess(user, db = sql) {
+  const [row] = await db`SELECT asset_access FROM users WHERE id = ${user.id} AND status = 'Active'`;
+  return { ...user, asset_access: row?.asset_access === true };
+}
+
 export function verifyToken(token) {
   try { return jwt.verify(token, JWT_SECRET); }
   catch { return null; }

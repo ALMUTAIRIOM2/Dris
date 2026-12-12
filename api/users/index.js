@@ -10,7 +10,7 @@ export function createUsersHandler(db) {
       const [actor] = await db`SELECT id, username, role FROM users WHERE id = ${tokenUser.id} AND status = 'Active'`;
       if (!canManageUsers(actor)) return forbidden(res);
       if (req.method === 'GET') {
-        const rows = await db`SELECT id, username, name, role, department, badge, email, shift, status FROM users ORDER BY role, name`;
+        const rows = await db`SELECT id, username, name, role, department, badge, email, shift, status, asset_access FROM users ORDER BY role, name`;
         return ok(res, { users: rows });
       }
       if (req.method === 'POST') {
@@ -26,13 +26,13 @@ export function createUsersHandler(db) {
         const passwordHash = await hashPassword(input.password);
         const [user] = await db`INSERT INTO users (name, username, password_hash, role, department, badge, email, shift)
           VALUES (${name}, ${username}, ${passwordHash}, ${input.role}, ${department}, ${input.badge.trim()}, ${input.email.trim()}, ${input.shift.trim()})
-          RETURNING id, username, name, role, department, badge, email, shift, status`;
+          RETURNING id, username, name, role, department, badge, email, shift, status, asset_access`;
         return created(res, { user });
       }
       if (req.method === 'PATCH') {
         const input = await readBody(req);
         if (typeof input.id !== 'string' || !/^[0-9a-f-]{36}$/i.test(input.id)) return badRequest(res, 'Invalid user.');
-        const [target] = await db`SELECT id, name, role, department, badge, shift, status FROM users WHERE id = ${input.id}`;
+        const [target] = await db`SELECT id, name, role, department, badge, shift, status, asset_access FROM users WHERE id = ${input.id}`;
         if (!target) return json(res, 404, { error: 'User not found.' });
         const self = target.id === actor.id;
         if (input.resetPassword === true) {
@@ -57,9 +57,13 @@ export function createUsersHandler(db) {
           if (!['Active', 'Inactive'].includes(input.status)) return badRequest(res, 'Invalid status.');
           next.status = input.status;
         }
+        if (input.assetAccess !== undefined) {
+          if (typeof input.assetAccess !== 'boolean') return badRequest(res, 'Invalid access setting.');
+          next.asset_access = input.assetAccess;
+        }
         const [user] = await db`UPDATE users SET name = ${next.name}, department = ${next.department}, badge = ${next.badge},
-          shift = ${next.shift}, role = ${next.role}, status = ${next.status} WHERE id = ${target.id}
-          RETURNING id, username, name, role, department, badge, email, shift, status`;
+          shift = ${next.shift}, role = ${next.role}, status = ${next.status}, asset_access = ${next.asset_access} WHERE id = ${target.id}
+          RETURNING id, username, name, role, department, badge, email, shift, status, asset_access`;
         return ok(res, { user });
       }
       res.setHeader('Allow', 'GET, POST, PATCH');

@@ -1042,6 +1042,7 @@ function UsersPage({users,current,loading,onAdd,onUpdated}){
         {key:"role",label:"Role",sortable:true,render:u=><span className="px-2 py-0.5 rounded" style={{background:`${roleTone[u.role]}14`,color:roleTone[u.role],fontSize:11.5,fontWeight:600}}>{u.role}</span>},
         {key:"department",label:"Department",sortable:true,render:u=><span style={{color:C.muted}}>{u.department}</span>},
         {key:"shift",label:"Shift",render:u=><span style={{fontSize:12.5,color:C.muted}}>{u.shift}</span>},
+        {key:"asset_access",label:"Asset pages",render:u=>u.asset_access?<span className="inline-flex items-center gap-1" style={{fontSize:12.5,fontWeight:600,color:C.green}}><ShieldCheck size={13}/>Unlocked</span>:<span className="inline-flex items-center gap-1" style={{fontSize:12.5,color:C.faint}}><Lock size={12}/>Locked</span>},
         {key:"status",label:"Status",render:u=>{const on=u.status==="Active";return <span className="inline-flex items-center gap-1.5" style={{color:on?C.green:C.red,fontSize:12.5,fontWeight:600}}>
           <span className="w-1.5 h-1.5 rounded-full" style={{background:on?C.green:C.red}}/>{u.status}</span>;}},
         {key:"act",label:"",width:40,render:u=><button type="button" aria-label={`Manage ${u.name}`} onClick={e=>{e.stopPropagation();setEditing(u);}} className="p-1.5 rounded-md hover:bg-black/5"><MoreVertical size={15} style={{color:C.muted}}/></button>},

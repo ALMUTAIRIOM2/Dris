@@ -9,6 +9,7 @@ import {
 } from '../_lib.js';
 
 import { canInspect } from '../../shared/users.js';
+import { withAssetAccess } from '../_lib.js';
 
 export default requireAuth(async (req, res, user) => {
   try {
@@ -27,7 +28,7 @@ export default requireAuth(async (req, res, user) => {
 
     // ---------------- POST ----------------
     if (req.method === 'POST') {
-      if (!canInspect(user)) return forbidden(res, 'Only technologists and supervisors can record inspections');
+      if (!canInspect(await withAssetAccess(user))) return forbidden(res, 'You do not have access to record inspections');
       const { equipId, answers, comment } = await readBody(req);
       if (!equipId || !Array.isArray(answers) || answers.length !== 3)
         return badRequest(res, 'equipId and three answers are required');

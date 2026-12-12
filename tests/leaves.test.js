@@ -162,6 +162,8 @@ test('user admins can edit, reset and deactivate others, but not their own role 
   assert.equal((await invoke(users, supervisor, 'PATCH', { id: supervisor.id, status: 'Inactive' })).status, 403);
   assert.equal((await invoke(users, manager, 'PATCH', { id: peer.id, status: 'Inactive' })).body.user.status, 'Inactive');
   assert.equal((await invoke(users, manager, 'PATCH', { id: peer.id, resetPassword: true })).status, 200);
+  assert.equal((await invoke(users, manager, 'PATCH', { id: peer.id, assetAccess: true })).body.user.asset_access, true);
+  assert.equal((await invoke(users, manager, 'PATCH', { id: peer.id, assetAccess: 'yes' })).status, 400);
   const [row] = (await db.query('SELECT password_hash FROM users WHERE id=$1', [peer.id])).rows;
   assert.equal(await bcrypt.compare('dris2026', row.password_hash), true);
 });
