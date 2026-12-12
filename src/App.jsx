@@ -443,7 +443,7 @@ function Sidebar({page,setPage,user,open,setOpen,counts,collapsed,setCollapsed})
       </nav>
       <div className="px-2.5 py-3 shrink-0" style={{borderTop:"1px solid rgba(255,255,255,.08)"}}>
         {!collapsed&&<div className="px-2 pb-2.5">
-          <div className="flex items-start gap-1.5 mb-1"><Building2 size={11} className="shrink-0 mt-0.5" style={{color:"rgba(255,255,255,.45)"}}/>
+          <div className="flex items-center gap-2.5 mb-1.5"><img src="/mngha.png" alt="MNGHA" className="shrink-0 rounded-full" style={{width:34,height:34,objectFit:"contain",background:"#fff",padding:2}}/>
             <span style={{fontSize:11,color:"rgba(255,255,255,.55)",lineHeight:1.4}}>King Abdulaziz Medical City<br/>Riyadh · MNGHA</span></div>
           <div style={{fontFamily:mono,fontSize:10,color:"rgba(255,255,255,.32)"}}>radvision.online · v1.0</div>
           <div className="mt-2 leading-tight" style={{fontSize:10.5,color:"rgba(255,255,255,.45)"}}>Designed &amp; Developed by<div style={{fontSize:11.5,fontWeight:600,color:"rgba(255,255,255,.8)",marginTop:1}}>Omar Almutairi</div></div></div>}
