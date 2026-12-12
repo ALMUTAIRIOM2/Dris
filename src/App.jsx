@@ -23,7 +23,7 @@ import { PhotoPicker, TicketPhotoGallery } from "./TicketPhotos.jsx";
 import Distribution from "./Distribution.jsx";
 import Preferences from "./Preferences.jsx";
 import { accentPalette, textZoom, passkeySupported, hasLocalPasskey, loginWithPasskey } from "./device.js";
-import { canManageUsers, canManageTickets, canSeeAllInspections, canInspect } from "../shared/users.js";
+import { canManageUsers, canManageTickets, canSeeAllInspections, canInspect, canUseAssets, LOCKED_PAGES } from "../shared/users.js";
 
 /* Download equipment rows as an Excel-friendly CSV file */
 function exportEquipmentCsv(rows,filename){
@@ -425,18 +425,18 @@ function Sidebar({page,setPage,user,open,setOpen,counts,collapsed,setCollapsed})
       <nav className="flex-1 px-2.5 py-3 overflow-y-auto">
         {groups.map(g=><div key={g} className="mb-3">
           {!collapsed&&<div className="px-2.5 pb-1.5" style={{fontSize:9.5,fontWeight:700,color:"rgba(255,255,255,.38)",letterSpacing:".12em",textTransform:"uppercase"}}>{g}</div>}
-          {items.filter(i=>i.group===g).map(n=>{ const active=page===n.key; const badge=counts[n.key];
-            const btn=<button key={n.key} onClick={()=>{setPage(n.key);setOpen(false);}}
+          {items.filter(i=>i.group===g).map(n=>{ const active=page===n.key; const locked=LOCKED_PAGES.includes(n.key)&&!canUseAssets(user); const badge=locked?0:counts[n.key];
+            const btn=<button key={n.key} onClick={()=>{if(locked)return;setPage(n.key);setOpen(false);}} disabled={locked} aria-disabled={locked} title={locked?"Locked":undefined}
               className="w-full flex items-center gap-2.5 px-2.5 rounded-lg mb-0.5 relative"
-              style={{height:38,background:active?"rgba(255,255,255,.14)":"transparent",color:active?"#fff":"rgba(255,255,255,.68)",
+              style={{height:38,background:active?"rgba(255,255,255,.14)":"transparent",color:active?"#fff":"rgba(255,255,255,.68)",opacity:locked?.45:1,cursor:locked?"not-allowed":"pointer",
                 transition:`all .2s ${EASE}`,justifyContent:collapsed?"center":"flex-start"}}
-              onMouseEnter={e=>{if(!active)e.currentTarget.style.background="rgba(255,255,255,.07)";}}
+              onMouseEnter={e=>{if(!active&&!locked)e.currentTarget.style.background="rgba(255,255,255,.07)";}}
               onMouseLeave={e=>{if(!active)e.currentTarget.style.background="transparent";}}>
               {active&&<span className="absolute left-0 rounded-r-full" style={{width:3,height:18,background:"#5FA8F5"}}/>}
               <n.icon size={17} strokeWidth={active?2.4:2}/>
               {!collapsed&&<><span className="flex-1 text-left truncate" style={{fontSize:13.5,fontWeight:active?600:500}}>{n.label}</span>
-                {badge>0&&<span className="px-1.5 rounded" style={{fontFamily:mono,fontSize:10.5,fontWeight:600,background:active?"rgba(255,255,255,.22)":"rgba(255,255,255,.12)",color:"#fff",padding:"1px 5px"}}>{badge}</span>}</>}
-              {collapsed&&badge>0&&<span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full" style={{background:"#5FA8F5"}}/>}
+                {locked&&<Lock size={13} aria-label="Locked"/>}{badge>0&&<span className="px-1.5 rounded" style={{fontFamily:mono,fontSize:10.5,fontWeight:600,background:active?"rgba(255,255,255,.22)":"rgba(255,255,255,.12)",color:"#fff",padding:"1px 5px"}}>{badge}</span>}</>}
+              {collapsed&&locked&&<Lock size={10} className="absolute top-1 right-1"/>}{collapsed&&badge>0&&<span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full" style={{background:"#5FA8F5"}}/>}
             </button>;
             return collapsed?<Tip key={n.key} label={n.label} side="right">{btn}</Tip>:btn; })}
         </div>)}
@@ -1448,11 +1448,12 @@ export default function App(){
           onSearch={()=>setPalette(true)} onLogout={handleLogout}/>
         <main key={page} className="flex-1 overflow-y-auto px-4 lg:px-6 py-5 lg:py-6" style={{animation:`fadeRise .38s ${EASE}`,zoom:ZOOM}}>
           {page==="dashboard"&&<Dashboard equipment={equipment} tickets={tickets} activity={activity} user={user} session={session} onOpen={setDrawer} onStart={canInspect(user)?startSession:null} loading={loading} setPage={setPage}/>}
+          {LOCKED_PAGES.includes(page)&&!canUseAssets(user)?<Card><Empty icon={Lock} title="This page is locked" body="Rooms, portables, daily inspection and maintenance open once NFC tags are installed."/></Card>:<>
           {page==="portable"&&<EquipmentPage kind="Portable" equipment={equipment} session={session} onOpen={setDrawer} onStart={canInspect(user)?startSession:null} loading={loading}/>}
           {page==="rooms"&&<EquipmentPage kind="Room" equipment={equipment} session={session} onOpen={setDrawer} onStart={canInspect(user)?startSession:null} loading={loading}/>}
           {page==="inspection"&&<InspectionPage equipment={equipment} inspections={inspections} user={user} onInspect={canInspect(user)?setInspectFor:null} loading={loading}/>}
           {page==="distribution"&&<Distribution C={C} equipment={equipment} canEdit={canManageUsers(user)} onMoved={(id,loc)=>setEquipment(l=>l.map(e=>e.id===id?{...e,dept:loc}:e))}/>}
-          {page==="tickets"&&<TicketsPage tickets={tickets} equipment={equipment} user={user} onCreate={()=>setTicketOpen(true)} onComment={addComment} onPhoto={(id,pid)=>setTickets(l=>l.map(t=>t.id===id?{...t,photos:[...(t.photos||[]),pid]}:t))} loading={loading}/>}
+          {page==="tickets"&&<TicketsPage tickets={tickets} equipment={equipment} user={user} onCreate={()=>setTicketOpen(true)} onComment={addComment} onPhoto={(id,pid)=>setTickets(l=>l.map(t=>t.id===id?{...t,photos:[...(t.photos||[]),pid]}:t))} loading={loading}/>}</>}
           {page==="reports"&&<ReportsPage equipment={equipment} tickets={tickets} user={user} loading={loading}/>}
           {page==="leaves"&&<Leaves user={user}/>}
           {page==="users"&&canManageUsers(user)&&<UsersPage users={users} current={user} loading={loading} onAdd={()=>setAddUserOpen(true)} onUpdated={u=>setUsers(rows=>rows.map(r=>r.id===u.id?u:r))}/>}
